@@ -1,0 +1,445 @@
+---
+title: "Vivienda"
+author: "Julian Marquez Chavarria-C34581"
+date: "2026-07-22"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+
+
+```{r}
+library(foreign)
+library(dplyr)
+library(ggplot2)
+library(haven)
+library(tidyverse)
+library(janitor)
+library(lubridate)
+library(writexl)
+```
+
+
+```{r}
+ENAHO_2010 <- read_sav("D:/Practica profesional 1/Desarrollo del proyecto/ENAHO/ENAHO2010.sav")
+ENAHO_2010 = ENAHO_2010 %>% clean_names()
+ENAHO_2010 <- ENAHO_2010 %>%
+  rename(
+    ser_ba = serba,
+    hac_dor = hacdor,
+    hac_apo = hacapo
+  )
+```
+
+
+
+```{r}
+ENAHO_2010$t
+```
+
+
+
+```{r}
+
+ENAHO_2010=ENAHO_2010 %>% mutate(Region=case_when(
+  region == 1 ~ "central",
+  region == 2 ~ "chorotega",
+  region == 3 ~ "pacífico central",
+  region == 4 ~ "brunca",
+  region == 5 ~ "huetar atlántica",
+  region == 6 ~ "huetar norte"
+  )) %>% mutate(Zona=case_when(
+    zona==1 ~ "urbano",
+    zona==2 ~ "rural"
+  )) %>% mutate(
+     tipo_vivienda = case_when(
+      v1==1~"condominio horizontal o residencial cerrado",
+      v1==2~"casa independiente",
+      v1==3~"en fila contigua",
+      v1==4~"en edificio (condominio vertical o apartamento)",
+      v1==5~"cuartería",
+      v1==6~"tugurio",
+      v1==7~"otro",
+      v1==9~"ignorado"
+    ))
+
+
+
+viviendas= ENAHO_2010 %>% 
+  filter(hogar==1 & linea==1 ) %>% 
+  mutate(
+    anio=2010,
+    estado_fisico=haven::as_factor(efi)
+  ) %>% 
+  group_by(anio,Zona,Region,tipo_vivienda,estado_fisico) %>%
+  summarise(
+    total_viviendas = sum(factor, na.rm = TRUE),
+    .groups = "drop"
+    
+  )
+
+
+ocupantes=ENAHO_2010 %>% 
+   mutate(
+     anio=2010,
+    estado_fisico=haven::as_factor(efi)
+  ) %>% 
+  group_by(anio,Zona,Region,tipo_vivienda,estado_fisico)%>%
+  summarise(
+    total_ocupantes = sum(factor, na.rm = TRUE),
+    .groups = "drop"
+  ) 
+cuadro2010 <- viviendas %>%
+  full_join(
+    ocupantes,
+    by = c(
+      "anio",
+      "Zona",
+      "Region",
+      "tipo_vivienda",
+      "estado_fisico"
+    )
+  )
+
+
+
+
+vali1=cuadro2010%>%
+  summarise(
+    viviendas = sum(total_viviendas, na.rm = TRUE),
+    ocupantes = sum(total_ocupantes, na.rm = TRUE)
+  )
+
+
+```
+
+
+
+
+
+
+
+
+
+
+
+```{r}
+ENAHO_2023 <- read_sav("D:/Practica profesional 1/Desarrollo del proyecto/ENAHO/ENAHO2023.sav")
+ENAHO_2023 = ENAHO_2023 %>% clean_names()
+```
+
+```{r}
+
+
+Cuadrosvivienda <- function(
+  datos,
+  anio,
+  var_estado = "efi",
+  var_tipo = "v1",
+  var_serv = "ser_ba",
+  var_tenencia = "v2a",  
+  var_hacdor = "hac_dor",
+  var_hacapo = "hac_apo",
+  var_fuente = "v16"
+  
+) {
+  
+  datos=datos %>% mutate(Region=case_when(
+  region == 1 ~ "Central",
+  region == 2 ~ "Chorotega",
+  region == 3 ~ "Pacífico central",
+  region == 4 ~ "Brunca",
+  region == 5 ~ "Huetar atlántica",
+  region == 6 ~ "Huetar norte"
+  )) %>% mutate(Zona=case_when(
+    zona==1 ~ "Urbano",
+    zona==2 ~ "Rural"
+  )) 
+  
+    datos <- datos %>%
+    mutate(
+      tipo_vivienda = factor(
+        as.numeric(.data[[var_tipo]]),
+        levels = c(1, 2, 3, 4, 5, 6, 7, 9),
+        labels = c(
+          "Casa en condominio o residencial cerrado",
+          "Casa independiente",
+          "En fila o contigua",
+          "En edificio",
+          "Cuartería",
+          "Tugurio",
+          "Otro",
+          "ignorado"
+        )
+      ),
+    
+
+      estado_fisico = factor(
+        as.numeric(.data[[var_estado]]),
+        levels = c(1, 2, 3, 9),
+        labels = c(
+          "Malo",
+          "Regular",
+          "Bueno",
+          "ignorado"
+        )
+      ),
+      
+      
+      disponibilidad_servicios = factor(
+        as.numeric(.data[[var_serv]]),
+        levels = c(1,2,3,9),
+        labels = c("No dispone de servicios basicos",
+                   "Dispone de servicios básicos deficientes", 
+                   "Dispone de servicios básicos óptimos", 
+                   "ignorado")
+      ),
+      
+      tenencia= factor(
+        as.numeric(.data[[var_tenencia]]),
+         levels = c(1, 2, 3, 4, 5,9),
+         labels = c("Propia totalmente pagada",
+                    "Propia pagando a plazos",
+                   "Alquilada",
+                   "En precario",
+                   "Otra tenencia (cedida, prestada)",
+                   "ignorado"
+       )
+      ),
+      
+      haci_apo = factor(
+        as.numeric(.data[[var_hacapo]]),
+        levels = c(1,2,9),
+        labels = c("Vivienda hacinada",
+                   "Vivienda no hacinada",
+                  "ignorado" 
+       )
+      ),
+       haci_dorm = factor(
+        as.numeric(.data[[var_hacdor]]),
+        levels = c(1,2,9),
+        labels = c("Vivienda hacinada",
+                   "Vivienda no hacinada",
+                  "ignorado" 
+       )
+      ),
+      
+      fuente_energia = factor(
+        as.numeric(.data[[var_fuente]]),
+        levels = c(0,1,2,3,4,9),
+        labels = c("Ninguno (no cocina)",
+                   "Electricidad",
+                   "Gas",
+                   "Leña o carbón",
+                   "Otro",
+                   "ignorado"
+       )
+      )
+      
+    )
+    
+  
+
+  
+  viviendas <- datos %>%
+    filter(
+      hogar == 1 & linea == 1
+    ) %>%
+    mutate(
+      anio = .env$anio
+      ) %>%
+    group_by(
+      anio,
+      Zona,
+      Region,
+      tipo_vivienda,
+      estado_fisico,
+      disponibilidad_servicios,
+      tenencia,
+      haci_apo,
+      haci_dorm,
+      fuente_energia
+    ) %>%
+    summarise(
+      total_viviendas = sum(
+        factor,
+        na.rm = TRUE
+      ),
+      .groups = "drop"
+    )
+
+  ocupantes <- datos %>%
+    mutate(
+      anio = .env$anio,
+    ) %>%
+    group_by(
+      anio,
+      Zona,
+      Region,
+      tipo_vivienda,
+      estado_fisico,
+     disponibilidad_servicios,
+     tenencia,
+     haci_apo,
+     haci_dorm,
+     fuente_energia
+    ) %>%
+    summarise(
+      total_ocupantes = sum(
+        factor,
+        na.rm = TRUE
+      ),
+      .groups = "drop"
+    )
+
+  # Unión de ambos resultados
+  cuadro_final <- full_join(
+    viviendas,
+    ocupantes,
+    by = c(
+      "anio",
+      "Zona",
+      "Region",
+      "tipo_vivienda",
+      "estado_fisico",
+      "disponibilidad_servicios",
+      "tenencia",
+      "haci_apo",
+      "haci_dorm",
+      "fuente_energia"
+    )
+  ) %>%
+    arrange(
+      anio,
+      Zona,
+      Region,
+      tipo_vivienda,
+      estado_fisico,
+      disponibilidad_servicios,
+      tenencia,
+      haci_apo,
+      haci_dorm,
+      fuente_energia
+    )
+
+  return(cuadro_final)
+}
+
+
+
+
+
+cuadro2010=Cuadrosvivienda(ENAHO_2010,2010,"efi","v1","ser_ba","v2a","hac_dor","hac_apo")
+cuadro2010 %>%
+summarise(
+    viviendas = sum(total_viviendas, na.rm = TRUE),
+    ocupantes = sum(total_ocupantes, na.rm = TRUE)
+  )
+
+
+
+
+```
+
+
+
+
+
+```{r}
+
+ENAHO_2024 <- read_sav("D:/Practica profesional 1/Desarrollo del proyecto/ENAHO/ENAHO2024.sav")
+ENAHO_2024 = ENAHO_2024 %>% clean_names()
+
+
+cuadro2024=Cuadrosvivienda(ENAHO_2024,2024,"efi","v1","ser_ba","v2a","hac_dor","hac_apo","v16")
+cuadro2024 %>% group_by(Zona) %>% 
+summarise(
+    viviendas = sum(total_viviendas, na.rm = TRUE),
+    ocupantes = sum(total_ocupantes, na.rm = TRUE),
+  )
+rm(ENAHO_2024)
+```
+
+
+```{r}
+CuadroVivienda=bind_rows(
+  cuadro2010,
+  cuadro2011,
+  cuadro2012,
+  cuadro2013,
+  cuadro2014,
+  cuadro2015,
+  cuadro2016,
+  cuadro2017,
+  cuadro2018,
+  cuadro2019,
+  cuadro2020,
+  cuadro2021,
+  cuadro2022,
+  cuadro2023,
+  cuadro2024,
+  cuadro2025
+)
+```
+
+```{r}
+cuadro_final <- CuadroEstadoFisico %>%
+  group_by(
+    anio,
+    Zona,
+    Region,
+    tipo_vivienda
+  ) %>%
+  mutate(
+    porcentaje_viviendas =
+      total_viviendas /
+      sum(total_viviendas, na.rm = TRUE) * 100,
+
+    porcentaje_ocupantes =
+      total_ocupantes /
+      sum(total_ocupantes, na.rm = TRUE) * 100
+  ) %>%
+  ungroup()
+
+```
+
+
+```{r}
+write_xlsx(list("CuadroEstadoFisico"=CuadroEstadoFisico),"D:/Practica profesional 1/Desarrollo del proyecto/Cuadros Homologados/CuadroViviendaEstadoFisico.xlsx")
+```
+
+
+
+
+```{r}
+CuadroVivienda %>% select(anio,tipo_vivienda,Region,total_viviendas) %>% filter(Region=="Huetar norte") %>%  filter(tipo_vivienda=="Cuartería"| tipo_vivienda=="Tugurio")
+```
+
+
+
+```{r}
+library(ggplot2)
+boxplot(diamonds$x, col = "red", main="boxplot de x")
+
+var(diamonds$x)
+
+
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+

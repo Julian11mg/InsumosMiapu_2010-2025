@@ -1,0 +1,2040 @@
+---
+title: "Cuadro Educación"
+author: "Julian Marquez Chavarria-C34581"
+date: "2026-10-28"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+```{r}
+library(haven)
+library(dplyr)
+library(tidyr)
+library(janitor)
+library(purrr)
+
+mapa_variables <- tibble(
+  anio = 2010:2025,
+
+  sexo   = "a4",
+  edad   = "a5",
+  factor = "factor",
+  zona   = "zona",
+  region = "region",
+
+  nivinst = "niv_inst",
+  quintil = "q_ipcn",
+ 
+  asistencia = case_when(
+    anio <= 2012 ~ "a14",
+    anio >= 2013 ~ "a13"
+  ),
+  
+  educacion_no_formal = case_when(
+    anio == 2010 ~ "a23a",
+    anio <= 2012 ~ "a22a",
+    anio >= 2013 ~ "a20a"
+  ),
+
+area_formacion = case_when(
+  anio == 2010 ~ "car_esp_no_reg",
+  anio == 2011 ~ "for_no_reg",
+  anio == 2012 ~ "car_esp_no_reg",
+  anio >= 2013 ~ "for_no_reg"
+),
+
+  institucion = case_when(
+    anio == 2010 ~ "a24",
+    anio <= 2012 ~ "a23",
+    anio >= 2013 ~ "a21"
+  ),
+
+  idioma_directo = case_when(
+    anio == 2010 ~ "a25",
+    anio <= 2012 ~ "a24",
+    TRUE ~ NA_character_
+  ),
+
+  domina_segundo_idioma = case_when(
+    anio >= 2013 ~ "a22a",
+    TRUE ~ NA_character_
+  ),
+
+  segundo_idioma = case_when(
+    anio >= 2013 ~ "a22b",
+    TRUE ~ NA_character_
+  )
+)
+```
+
+```{r}
+mapa_variables %>%
+  filter(anio %in% c(2010, 2011, 2013, 2025))
+```
+
+
+```{r}
+ENAHO_2010 <- read_sav("D:/Practica profesional 1/Desarrollo del proyecto/ENAHO/ENAHO2010.sav")
+```
+
+
+
+## Nivel de instrucción
+
+```{r}
+CuadroNivelInstruccion <- function(datos, anio, mapa_variables) {
+
+  # ----------------------------------------------------------
+  # 1. Limpiar nombres
+  # ----------------------------------------------------------
+
+  datos <- datos %>%
+    janitor::clean_names()
+
+
+  # ----------------------------------------------------------
+  # 2. Obtener variables correspondientes al año
+  # ----------------------------------------------------------
+
+  vars <- mapa_variables %>%
+    dplyr::filter(anio == !!anio)
+
+  if (nrow(vars) != 1) {
+    stop(
+      paste0(
+        "No se encontró una configuración única para el año ",
+        anio
+      )
+    )
+  }
+
+
+  var_edad    <- vars$edad
+  var_nivinst <- vars$nivinst
+  var_factor  <- vars$factor
+  var_zona    <- vars$zona
+
+
+  # ----------------------------------------------------------
+  # 3. Verificar que las variables existan
+  # ----------------------------------------------------------
+
+  variables_necesarias <- c(
+    var_edad,
+    var_nivinst,
+    var_factor,
+    var_zona
+  )
+
+  variables_faltantes <- setdiff(
+    variables_necesarias,
+    names(datos)
+  )
+
+  if (length(variables_faltantes) > 0) {
+
+    stop(
+      paste0(
+        "En ENAHO ",
+        anio,
+        " faltan las variables: ",
+        paste(
+          variables_faltantes,
+          collapse = ", "
+        )
+      )
+    )
+  }
+
+
+  # ----------------------------------------------------------
+  # 4. Homologar variables
+  # ----------------------------------------------------------
+
+  base <- datos %>%
+    mutate(
+
+      edad_original =
+        as.numeric(.data[[var_edad]]),
+
+      nivinst_original =
+        as.numeric(.data[[var_nivinst]]),
+
+      factor_original =
+        as.numeric(.data[[var_factor]]),
+
+      zona_original =
+        as.numeric(.data[[var_zona]]),
+
+
+      # ------------------------------------------------------
+      # Zona
+      # ------------------------------------------------------
+
+      Zona = case_when(
+        zona_original == 1 ~ "Urbano",
+        zona_original == 2 ~ "Rural",
+        TRUE ~ NA_character_
+      ),
+
+
+      # ------------------------------------------------------
+      # Grupo de edad
+      # Universo: población de 5 años y más
+      # ------------------------------------------------------
+
+      grupo_edad = case_when(
+
+        edad_original >= 5 &
+          edad_original <= 9 ~
+          "De 0 a 9 años",
+
+        edad_original >= 10 &
+          edad_original <= 19 ~
+          "De 10 a 19 años",
+
+        edad_original >= 20 &
+          edad_original <= 29 ~
+          "De 20 a 29 años",
+
+        edad_original >= 30 &
+          edad_original <= 39 ~
+          "De 30 a 39 años",
+
+        edad_original >= 40 &
+          edad_original <= 49 ~
+          "De 40 a 49 años",
+
+        edad_original >= 50 &
+          edad_original <= 59 ~
+          "De 50 a 59 años",
+
+        edad_original >= 60 &
+          edad_original <= 69 ~
+          "De 60 a 69 años",
+
+        edad_original >= 70 &
+          edad_original <= 79 ~
+          "De 70 a 79 años",
+
+        edad_original >= 80 &
+          edad_original <= 89 ~
+          "De 80 a 89 años",
+
+        edad_original >= 90 &
+          edad_original <= 97 ~
+          "De 90 años y más",
+
+        edad_original %in% c(98, 99) ~
+          "Grupo de edad ignorado",
+
+        TRUE ~ NA_character_
+      ),
+
+
+      # ------------------------------------------------------
+      # Nivel de instrucción
+      # ------------------------------------------------------
+
+      nivel_instruccion = case_when(
+
+        nivinst_original == 0 ~
+          "Sin nivel de instrucción",
+
+        nivinst_original == 1 ~
+          "Primaria incompleta",
+
+        nivinst_original == 2 ~
+          "Primaria completa",
+
+        nivinst_original == 3 ~
+          "Secundaria académica incompleta",
+
+        nivinst_original == 4 ~
+          "Secundaria académica completa",
+
+        nivinst_original == 5 ~
+          "Secundaria técnica incompleta",
+
+        nivinst_original == 6 ~
+          "Secundaria técnica completa",
+
+        nivinst_original == 7 ~
+          "Educación superior de pregrado y grado",
+
+        nivinst_original == 8 ~
+          "Educación superior de posgrado",
+
+        nivinst_original == 99 ~
+          "Ignorado",
+
+        TRUE ~ NA_character_
+      )
+    )
+
+
+  # ----------------------------------------------------------
+  # 5. Mantener únicamente observaciones válidas
+  # ----------------------------------------------------------
+
+  base <- base %>%
+    filter(
+      !is.na(Zona),
+      !is.na(grupo_edad),
+      !is.na(nivel_instruccion),
+      !is.na(factor_original)
+    )
+
+
+  # ----------------------------------------------------------
+  # 6. Calcular población expandida
+  # ----------------------------------------------------------
+
+  cuadro <- base %>%
+    group_by(
+      Zona,
+      grupo_edad,
+      nivel_instruccion
+    ) %>%
+    summarise(
+
+      poblacion =
+        sum(
+          factor_original,
+          na.rm = TRUE
+        ),
+
+      .groups = "drop"
+    ) %>%
+    mutate(
+      anio = as.integer(anio)
+    )
+
+
+  # ----------------------------------------------------------
+  # 7. Variables de orden para Power BI
+  # ----------------------------------------------------------
+
+  cuadro_final <- cuadro %>%
+    mutate(
+
+      # Orden de Zona
+      orden_zona = case_when(
+        Zona == "Urbano" ~ 1L,
+        Zona == "Rural" ~ 2L,
+        TRUE ~ NA_integer_
+      ),
+
+
+      # Orden grupo de edad
+      orden_edad = case_when(
+        grupo_edad == "De 0 a 9 años" ~ 1L,
+        grupo_edad == "De 10 a 19 años" ~ 2L,
+        grupo_edad == "De 20 a 29 años" ~ 3L,
+        grupo_edad == "De 30 a 39 años" ~ 4L,
+        grupo_edad == "De 40 a 49 años" ~ 5L,
+        grupo_edad == "De 50 a 59 años" ~ 6L,
+        grupo_edad == "De 60 a 69 años" ~ 7L,
+        grupo_edad == "De 70 a 79 años" ~ 8L,
+        grupo_edad == "De 80 a 89 años" ~ 9L,
+        grupo_edad == "De 90 años y más" ~ 10L,
+        grupo_edad == "Grupo de edad ignorado" ~ 11L,
+        TRUE ~ NA_integer_
+      ),
+
+
+      # Orden nivel de instrucción
+      orden_nivel = case_when(
+        nivel_instruccion ==
+          "Sin nivel de instrucción" ~ 1L,
+
+        nivel_instruccion ==
+          "Primaria incompleta" ~ 2L,
+
+        nivel_instruccion ==
+          "Primaria completa" ~ 3L,
+
+        nivel_instruccion ==
+          "Secundaria académica incompleta" ~ 4L,
+
+        nivel_instruccion ==
+          "Secundaria académica completa" ~ 5L,
+
+        nivel_instruccion ==
+          "Secundaria técnica incompleta" ~ 6L,
+
+        nivel_instruccion ==
+          "Secundaria técnica completa" ~ 7L,
+
+        nivel_instruccion ==
+          "Educación superior de pregrado y grado" ~ 8L,
+
+        nivel_instruccion ==
+          "Educación superior de posgrado" ~ 9L,
+
+        nivel_instruccion ==
+          "Ignorado" ~ 10L,
+
+        TRUE ~ NA_integer_
+      )
+    ) %>%
+
+
+    # --------------------------------------------------------
+    # 8. Seleccionar estructura final
+    # --------------------------------------------------------
+
+    select(
+      anio,
+      Zona,
+      grupo_edad,
+      nivel_instruccion,
+      poblacion,
+      orden_zona,
+      orden_edad,
+      orden_nivel
+    ) %>%
+
+    arrange(
+      anio,
+      orden_zona,
+      orden_edad,
+      orden_nivel
+    )
+
+
+  return(cuadro_final)
+}
+```
+
+
+```{r}
+CuadroNivelInstruccion_2010_2025 <- function(
+    ruta_enaho,
+    mapa_variables
+) {
+
+  anios <- 2010:2025
+
+  rutas <- file.path(
+    ruta_enaho,
+    paste0("ENAHO", anios, ".sav")
+  )
+
+  faltantes <- rutas[!file.exists(rutas)]
+
+  if (length(faltantes) > 0) {
+    stop(
+      paste0(
+        "No se encontraron los siguientes archivos:\n",
+        paste(
+          faltantes,
+          collapse = "\n"
+        )
+      )
+    )
+  }
+
+  resultado <- purrr::map2_dfr(
+    rutas,
+    anios,
+    function(ruta, anio_actual) {
+
+      datos <- haven::read_sav(ruta)
+
+      CuadroNivelInstruccion(
+        datos = datos,
+        anio = anio_actual,
+        mapa_variables = mapa_variables
+      )
+    }
+  )
+
+  resultado <- resultado %>%
+    arrange(
+      anio,
+      orden_zona,
+      orden_edad,
+      orden_nivel
+    )
+
+  return(resultado)
+}
+```
+
+```{r}
+ruta_enaho <- "D:/Practica profesional 1/Desarrollo del proyecto/ENAHO"
+```
+
+```{r}
+cuadro_nivel_final <- CuadroNivelInstruccion_2010_2025(
+  ruta_enaho = ruta_enaho,
+  mapa_variables = mapa_variables
+)
+```
+
+##Asistencia a la educación formal
+
+```{r}
+CuadroAsistenciaFormal <- function(
+    datos,
+    anio,
+    mapa_variables
+) {
+
+  # ----------------------------------------------------------
+  # 1. Limpiar nombres
+  # ----------------------------------------------------------
+
+  datos <- datos %>%
+    janitor::clean_names()
+
+  anio_actual <- as.integer(anio)
+
+
+  # ----------------------------------------------------------
+  # 2. Obtener variables correspondientes al año
+  # ----------------------------------------------------------
+
+  vars <- mapa_variables %>%
+    dplyr::filter(.data$anio == anio_actual)
+
+  if (nrow(vars) != 1) {
+    stop(
+      paste0(
+        "No se encontró una configuración única para el año ",
+        anio_actual
+      )
+    )
+  }
+
+
+  var_edad       <- vars$edad
+  var_factor     <- vars$factor
+  var_zona       <- vars$zona
+  var_region     <- vars$region
+  var_quintil    <- vars$quintil
+  var_asistencia <- vars$asistencia
+
+
+  # ----------------------------------------------------------
+  # 3. Verificar variables
+  # ----------------------------------------------------------
+
+  variables_necesarias <- c(
+    var_edad,
+    var_factor,
+    var_zona,
+    var_region,
+    var_quintil,
+    var_asistencia
+  )
+
+  variables_faltantes <- setdiff(
+    variables_necesarias,
+    names(datos)
+  )
+
+  if (length(variables_faltantes) > 0) {
+
+    stop(
+      paste0(
+        "En ENAHO ",
+        anio_actual,
+        " faltan las variables: ",
+        paste(
+          variables_faltantes,
+          collapse = ", "
+        )
+      )
+    )
+  }
+
+
+  # ----------------------------------------------------------
+  # 4. Preparar variables
+  # ----------------------------------------------------------
+
+  base <- datos %>%
+    mutate(
+
+      edad_original =
+        as.numeric(.data[[var_edad]]),
+
+      factor_original =
+        as.numeric(.data[[var_factor]]),
+
+      zona_original =
+        as.numeric(.data[[var_zona]]),
+
+      region_original =
+        as.numeric(.data[[var_region]]),
+
+      quintil_original =
+        as.numeric(.data[[var_quintil]]),
+
+      asistencia_original =
+        as.numeric(.data[[var_asistencia]]),
+
+
+      # ------------------------------------------------------
+      # Zona
+      # ------------------------------------------------------
+
+      Zona = case_when(
+        zona_original == 1 ~ "Urbano",
+        zona_original == 2 ~ "Rural",
+        TRUE ~ NA_character_
+      ),
+
+
+      # ------------------------------------------------------
+      # Región
+      # ------------------------------------------------------
+
+      Region = case_when(
+        region_original == 1 ~ "Central",
+        region_original == 2 ~ "Chorotega",
+        region_original == 3 ~ "Pacífico Central",
+        region_original == 4 ~ "Brunca",
+        region_original == 5 ~ "Huetar Atlántica",
+        region_original == 6 ~ "Huetar Norte",
+        TRUE ~ NA_character_
+      ),
+
+
+      # ------------------------------------------------------
+      # Quintil de ingreso per cápita nacional
+      # ------------------------------------------------------
+
+      Quintil = case_when(
+        quintil_original == 1 ~ "Quintil I",
+        quintil_original == 2 ~ "Quintil II",
+        quintil_original == 3 ~ "Quintil III",
+        quintil_original == 4 ~ "Quintil IV",
+        quintil_original == 5 ~ "Quintil V",
+        TRUE ~ "Ignorado"
+      ),
+
+
+      # ------------------------------------------------------
+      # Grupos de edad
+      # ------------------------------------------------------
+
+      grupo_edad = case_when(
+
+        edad_original >= 5 &
+          edad_original <= 12 ~
+          "De 5 a 12 años",
+
+        edad_original >= 13 &
+          edad_original <= 17 ~
+          "De 13 a 17 años",
+
+        edad_original >= 18 &
+          edad_original <= 24 ~
+          "De 18 a 24 años",
+
+        TRUE ~ NA_character_
+      ),
+
+
+      # ------------------------------------------------------
+      # Asistencia a educación formal
+      # ------------------------------------------------------
+
+      asistencia = case_when(
+
+        # 2010-2011
+        anio_actual <= 2011 &
+          asistencia_original %in% 1:6 ~
+          "Asiste",
+
+        anio_actual <= 2011 &
+          asistencia_original %in% c(0, 7, 8) ~
+          "No asiste",
+
+        anio_actual <= 2011 &
+          asistencia_original == 9 ~
+          "Ignorado",
+
+
+        # 2012-2025
+        anio_actual >= 2012 &
+          asistencia_original %in% 1:7 ~
+          "Asiste",
+
+        anio_actual >= 2012 &
+          asistencia_original %in% c(0, 8, 9) ~
+          "No asiste",
+
+        anio_actual >= 2012 &
+          asistencia_original == 99 ~
+          "Ignorado",
+
+        TRUE ~ NA_character_
+      )
+    )
+
+
+  # ----------------------------------------------------------
+  # 5. Universo: población de 5 a 24 años
+  # ----------------------------------------------------------
+
+  base <- base %>%
+    filter(
+      !is.na(grupo_edad),
+      !is.na(Zona),
+      !is.na(Region),
+      !is.na(asistencia),
+      !is.na(factor_original)
+    )
+
+
+  # ----------------------------------------------------------
+  # 6. Calcular población expandida
+  # ----------------------------------------------------------
+
+  cuadro <- base %>%
+    group_by(
+      Zona,
+      Region,
+      Quintil,
+      grupo_edad,
+      asistencia
+    ) %>%
+
+    summarise(
+      poblacion = sum(
+        factor_original,
+        na.rm = TRUE
+      ),
+      .groups = "drop"
+    ) %>%
+
+    mutate(
+      anio = anio_actual
+    )
+
+
+  # ----------------------------------------------------------
+  # 7. Variables de orden
+  # ----------------------------------------------------------
+
+  cuadro_final <- cuadro %>%
+    mutate(
+
+      orden_zona = case_when(
+        Zona == "Urbano" ~ 1L,
+        Zona == "Rural" ~ 2L,
+        TRUE ~ NA_integer_
+      ),
+
+      orden_region = case_when(
+        Region == "Central" ~ 1L,
+        Region == "Chorotega" ~ 2L,
+        Region == "Pacífico Central" ~ 3L,
+        Region == "Brunca" ~ 4L,
+        Region == "Huetar Atlántica" ~ 5L,
+        Region == "Huetar Norte" ~ 6L,
+        TRUE ~ NA_integer_
+      ),
+
+      orden_quintil = case_when(
+        Quintil == "Quintil I" ~ 1L,
+        Quintil == "Quintil II" ~ 2L,
+        Quintil == "Quintil III" ~ 3L,
+        Quintil == "Quintil IV" ~ 4L,
+        Quintil == "Quintil V" ~ 5L,
+        Quintil == "Ignorado" ~ 6L,
+        TRUE ~ NA_integer_
+      ),
+
+      orden_edad = case_when(
+        grupo_edad == "De 5 a 12 años" ~ 1L,
+        grupo_edad == "De 13 a 17 años" ~ 2L,
+        grupo_edad == "De 18 a 24 años" ~ 3L,
+        TRUE ~ NA_integer_
+      ),
+
+      orden_asistencia = case_when(
+        asistencia == "No asiste" ~ 1L,
+        asistencia == "Asiste" ~ 2L,
+        asistencia == "Ignorado" ~ 3L,
+        TRUE ~ NA_integer_
+      )
+    ) %>%
+
+    select(
+      anio,
+      Zona,
+      Region,
+      Quintil,
+      grupo_edad,
+      asistencia,
+      poblacion,
+      orden_zona,
+      orden_region,
+      orden_quintil,
+      orden_edad,
+      orden_asistencia
+    ) %>%
+
+    arrange(
+      anio,
+      orden_zona,
+      orden_region,
+      orden_quintil,
+      orden_edad,
+      orden_asistencia
+    )
+
+
+  return(cuadro_final)
+}
+```
+
+
+
+```{r}
+CuadroAsistenciaFormal_2010_2025 <- function(
+    ruta_enaho,
+    mapa_variables
+) {
+
+  # ----------------------------------------------------------
+  # 1. Años a procesar
+  # ----------------------------------------------------------
+
+  anios <- 2010:2025
+
+
+  # ----------------------------------------------------------
+  # 2. Construir rutas
+  # ----------------------------------------------------------
+
+  rutas <- file.path(
+    ruta_enaho,
+    paste0("ENAHO", anios, ".sav")
+  )
+
+
+  # ----------------------------------------------------------
+  # 3. Verificar archivos
+  # ----------------------------------------------------------
+
+  faltantes <- rutas[!file.exists(rutas)]
+
+  if (length(faltantes) > 0) {
+
+    stop(
+      paste0(
+        "No se encontraron los siguientes archivos:\n",
+        paste(
+          faltantes,
+          collapse = "\n"
+        )
+      )
+    )
+  }
+
+
+  # ----------------------------------------------------------
+  # 4. Procesar todos los años
+  # ----------------------------------------------------------
+
+  resultado <- purrr::map2_dfr(
+    rutas,
+    anios,
+
+    function(ruta, anio_actual) {
+
+      datos <- haven::read_sav(ruta)
+
+      CuadroAsistenciaFormal(
+        datos = datos,
+        anio = anio_actual,
+        mapa_variables = mapa_variables
+      )
+    }
+  )
+
+
+  # ----------------------------------------------------------
+  # 5. Orden final
+  # ----------------------------------------------------------
+
+  resultado <- resultado %>%
+    arrange(
+      anio,
+      orden_zona,
+      orden_region,
+      orden_edad,
+      orden_asistencia
+    )
+
+
+  return(resultado)
+}
+```
+
+
+
+```{r}
+cuadro_asistencia_final <- CuadroAsistenciaFormal_2010_2025(
+  ruta_enaho = ruta_enaho,
+  mapa_variables = mapa_variables
+)
+```
+
+
+## Educación no formal
+
+```{r}
+CuadroTenenciaENF <- function(
+    datos,
+    anio,
+    mapa_variables
+) {
+
+  # ----------------------------------------------------------
+  # 1. Limpiar nombres
+  # ----------------------------------------------------------
+
+  datos <- datos %>%
+    janitor::clean_names()
+
+  anio_actual <- as.integer(anio)
+
+
+  # ----------------------------------------------------------
+  # 2. Obtener variables correspondientes al año
+  # ----------------------------------------------------------
+
+  vars <- mapa_variables %>%
+    dplyr::filter(.data$anio == anio_actual)
+
+  if (nrow(vars) != 1) {
+    stop(
+      paste0(
+        "No se encontró una configuración única para el año ",
+        anio_actual
+      )
+    )
+  }
+
+
+  var_sexo   <- vars$sexo
+  var_edad   <- vars$edad
+  var_factor <- vars$factor
+  var_zona   <- vars$zona
+  var_enf    <- vars$educacion_no_formal
+
+
+  # ----------------------------------------------------------
+  # 3. Verificar variables
+  # ----------------------------------------------------------
+
+  variables_necesarias <- c(
+    var_sexo,
+    var_edad,
+    var_factor,
+    var_zona,
+    var_enf
+  )
+
+  variables_faltantes <- setdiff(
+    variables_necesarias,
+    names(datos)
+  )
+
+  if (length(variables_faltantes) > 0) {
+    stop(
+      paste0(
+        "En ENAHO ",
+        anio_actual,
+        " faltan las variables: ",
+        paste(
+          variables_faltantes,
+          collapse = ", "
+        )
+      )
+    )
+  }
+
+
+  # ----------------------------------------------------------
+  # 4. Preparar variables
+  # ----------------------------------------------------------
+
+  base <- datos %>%
+    mutate(
+
+      sexo_original =
+        as.numeric(.data[[var_sexo]]),
+
+      edad_original =
+        as.numeric(.data[[var_edad]]),
+
+      factor_original =
+        as.numeric(.data[[var_factor]]),
+
+      zona_original =
+        as.numeric(.data[[var_zona]]),
+
+      enf_original =
+        as.numeric(.data[[var_enf]]),
+
+
+      # ------------------------------------------------------
+      # Sexo
+      # ------------------------------------------------------
+
+      Sexo = case_when(
+        sexo_original == 1 ~ "Hombre",
+        sexo_original == 2 ~ "Mujer",
+        TRUE ~ NA_character_
+      ),
+
+
+      # ------------------------------------------------------
+      # Zona
+      # ------------------------------------------------------
+
+      Zona = case_when(
+        zona_original == 1 ~ "Urbano",
+        zona_original == 2 ~ "Rural",
+        TRUE ~ NA_character_
+      ),
+
+
+      # ------------------------------------------------------
+      # Grupo de edad
+      # ------------------------------------------------------
+
+      grupo_edad = case_when(
+
+        edad_original >= 15 &
+          edad_original <= 17 ~
+          "De 15 a 17 años",
+
+        edad_original >= 18 &
+          edad_original <= 24 ~
+          "De 18 a 24 años",
+
+        edad_original >= 25 &
+          edad_original <= 39 ~
+          "De 25 a 39 años",
+
+        edad_original >= 40 &
+          edad_original <= 97 ~
+          "De 40 años y más",
+
+        edad_original %in% c(98, 99) ~
+          "Edad ignorada",
+
+        TRUE ~ NA_character_
+      ),
+
+
+      # ------------------------------------------------------
+      # Tenencia de educación no formal
+      # ------------------------------------------------------
+
+      tenencia_enf = case_when(
+        enf_original == 0 ~ "No",
+        enf_original == 1 ~ "Sí",
+        enf_original == 9 ~ "Ignorado",
+        enf_original == 99 ~ "Ignorado",
+        TRUE ~ NA_character_
+      )
+    )
+
+
+  # ----------------------------------------------------------
+  # 5. Universo: población de 15 años y más
+  # ----------------------------------------------------------
+
+  base <- base %>%
+    filter(
+      !is.na(grupo_edad),
+      !is.na(Sexo),
+      !is.na(Zona),
+      !is.na(tenencia_enf),
+      !is.na(factor_original)
+    )
+
+
+  # ----------------------------------------------------------
+  # 6. Calcular población expandida
+  # ----------------------------------------------------------
+
+  cuadro <- base %>%
+    group_by(
+      Zona,
+      Sexo,
+      grupo_edad,
+      tenencia_enf
+    ) %>%
+
+    summarise(
+      poblacion = sum(
+        factor_original,
+        na.rm = TRUE
+      ),
+      .groups = "drop"
+    ) %>%
+
+    mutate(
+      anio = anio_actual
+    )
+
+
+  # ----------------------------------------------------------
+  # 7. Variables de orden
+  # ----------------------------------------------------------
+
+  cuadro_final <- cuadro %>%
+    mutate(
+
+      orden_zona = case_when(
+        Zona == "Urbano" ~ 1L,
+        Zona == "Rural" ~ 2L,
+        TRUE ~ NA_integer_
+      ),
+
+      orden_sexo = case_when(
+        Sexo == "Hombre" ~ 1L,
+        Sexo == "Mujer" ~ 2L,
+        TRUE ~ NA_integer_
+      ),
+
+      orden_edad = case_when(
+        grupo_edad == "De 15 a 17 años" ~ 1L,
+        grupo_edad == "De 18 a 24 años" ~ 2L,
+        grupo_edad == "De 25 a 39 años" ~ 3L,
+        grupo_edad == "De 40 años y más" ~ 4L,
+        grupo_edad == "Edad ignorada" ~ 5L,
+        TRUE ~ NA_integer_
+      ),
+
+      orden_enf = case_when(
+        tenencia_enf == "Sí" ~ 1L,
+        tenencia_enf == "No" ~ 2L,
+        tenencia_enf == "Ignorado" ~ 3L,
+        TRUE ~ NA_integer_
+      )
+    ) %>%
+
+    select(
+      anio,
+      Zona,
+      Sexo,
+      grupo_edad,
+      tenencia_enf,
+      poblacion,
+      orden_zona,
+      orden_sexo,
+      orden_edad,
+      orden_enf
+    ) %>%
+
+    arrange(
+      anio,
+      orden_zona,
+      orden_sexo,
+      orden_edad,
+      orden_enf
+    )
+
+
+  return(cuadro_final)
+}
+```
+
+
+```{r}
+CuadroTenenciaENF_2010_2025 <- function(
+    ruta_enaho,
+    mapa_variables
+) {
+
+  # ----------------------------------------------------------
+  # 1. Años a procesar
+  # ----------------------------------------------------------
+
+  anios <- 2010:2025
+
+
+  # ----------------------------------------------------------
+  # 2. Construir rutas
+  # ----------------------------------------------------------
+
+  rutas <- file.path(
+    ruta_enaho,
+    paste0("ENAHO", anios, ".sav")
+  )
+
+
+  # ----------------------------------------------------------
+  # 3. Verificar archivos
+  # ----------------------------------------------------------
+
+  faltantes <- rutas[!file.exists(rutas)]
+
+  if (length(faltantes) > 0) {
+
+    stop(
+      paste0(
+        "No se encontraron los siguientes archivos:\n",
+        paste(
+          faltantes,
+          collapse = "\n"
+        )
+      )
+    )
+  }
+
+
+  # ----------------------------------------------------------
+  # 4. Procesar todos los años
+  # ----------------------------------------------------------
+
+  resultado <- purrr::map2_dfr(
+    rutas,
+    anios,
+
+    function(ruta, anio_actual) {
+
+      datos <- haven::read_sav(ruta)
+
+      CuadroTenenciaENF(
+        datos = datos,
+        anio = anio_actual,
+        mapa_variables = mapa_variables
+      )
+    }
+  )
+
+
+  # ----------------------------------------------------------
+  # 5. Orden final
+  # ----------------------------------------------------------
+
+  resultado <- resultado %>%
+    arrange(
+      anio,
+      orden_zona,
+      orden_sexo,
+      orden_edad,
+      orden_enf
+    )
+
+
+  return(resultado)
+}
+```
+
+
+```{r}
+cuadro_enf_final <- CuadroTenenciaENF_2010_2025(
+  ruta_enaho = ruta_enaho,
+  mapa_variables = mapa_variables
+)
+```
+
+
+```{r}
+CuadroAreaInstitucion <- function(
+    datos,
+    anio,
+    mapa_variables
+) {
+
+  # ----------------------------------------------------------
+  # 1. Limpiar nombres
+  # ----------------------------------------------------------
+
+  datos <- datos %>%
+    janitor::clean_names()
+
+  anio_actual <- as.integer(anio)
+
+
+  # ----------------------------------------------------------
+  # 2. Obtener variables correspondientes al año
+  # ----------------------------------------------------------
+
+  vars <- mapa_variables %>%
+    dplyr::filter(.data$anio == anio_actual)
+
+  if (nrow(vars) != 1) {
+    stop(
+      paste0(
+        "No se encontró una configuración única para el año ",
+        anio_actual
+      )
+    )
+  }
+
+
+  var_edad        <- vars$edad
+  var_factor      <- vars$factor
+  var_region      <- vars$region
+  var_enf         <- vars$educacion_no_formal
+  var_area        <- vars$area_formacion
+  var_institucion <- vars$institucion
+
+
+  # ----------------------------------------------------------
+  # 3. Verificar variables
+  # ----------------------------------------------------------
+
+  variables_necesarias <- c(
+    var_edad,
+    var_factor,
+    var_region,
+    var_enf,
+    var_area,
+    var_institucion
+  )
+
+  variables_faltantes <- setdiff(
+    variables_necesarias,
+    names(datos)
+  )
+
+  if (length(variables_faltantes) > 0) {
+    stop(
+      paste0(
+        "En ENAHO ",
+        anio_actual,
+        " faltan las variables: ",
+        paste(
+          variables_faltantes,
+          collapse = ", "
+        )
+      )
+    )
+  }
+
+
+  # ----------------------------------------------------------
+  # 4. Preparar variables
+  # ----------------------------------------------------------
+
+  base <- datos %>%
+    mutate(
+
+      edad_original =
+        as.numeric(.data[[var_edad]]),
+
+      factor_original =
+        as.numeric(.data[[var_factor]]),
+
+      region_original =
+        as.numeric(.data[[var_region]]),
+
+      enf_original =
+        as.numeric(.data[[var_enf]]),
+
+      area_original =
+        as.numeric(.data[[var_area]]),
+
+      institucion_original =
+        as.numeric(.data[[var_institucion]]),
+
+
+      # ------------------------------------------------------
+      # Región
+      # ------------------------------------------------------
+
+      Region = case_when(
+        region_original == 1 ~ "Central",
+        region_original == 2 ~ "Chorotega",
+        region_original == 3 ~ "Pacífico Central",
+        region_original == 4 ~ "Brunca",
+        region_original == 5 ~ "Huetar Atlántica",
+        region_original == 6 ~ "Huetar Norte",
+        TRUE ~ NA_character_
+      ),
+
+
+  area_formacion = case_when(
+  area_original == 1 ~
+    "Educación",
+
+  area_original == 2 ~
+    "Humanidades y artes",
+
+  area_original == 3 ~
+    "Ciencias sociales, educación comercial y derecho",
+
+  area_original == 4 ~
+    "Ciencias",
+
+  area_original == 5 ~
+    "Ingeniería, industria y construcción",
+
+  area_original == 6 ~
+    "Agricultura",
+
+  area_original == 7 ~
+    "Salud y servicios sociales",
+
+  area_original == 8 ~
+    "Otros servicios",
+
+  area_original %in% c(88, 99) ~
+    "Ignorada",
+
+  TRUE ~ NA_character_
+),
+      # ------------------------------------------------------
+      # Institución que impartió el curso
+      # ------------------------------------------------------
+
+      Institucion = case_when(
+        institucion_original == 1 ~
+          "INA",
+
+        institucion_original == 2 ~
+          "Instituto privado",
+
+        institucion_original == 3 ~
+          "Colegio universitario",
+
+        institucion_original == 4 ~
+          "Universidad pública",
+
+        institucion_original == 5 ~
+          "Universidad privada",
+
+        institucion_original == 6 ~
+          "Institución pública",
+
+        institucion_original == 7 ~
+          "Empresa privada",
+
+        institucion_original == 8 ~
+          "Extranjero",
+
+        institucion_original == 9 ~
+          "Otro",
+
+        institucion_original == 99 ~
+          "Ignorada",
+
+        TRUE ~ NA_character_
+      )
+    )
+
+
+  # ----------------------------------------------------------
+  # 5. Universo
+  #
+  # Población de 15 años y más que recibió
+  # educación no formal.
+  # ----------------------------------------------------------
+
+  base <- base %>%
+    filter(
+
+      (
+        edad_original >= 15 &
+          edad_original <= 97
+      ) |
+        edad_original %in% c(98, 99),
+
+      enf_original == 1,
+
+      !is.na(Region),
+      !is.na(area_formacion),
+      !is.na(Institucion),
+      !is.na(factor_original)
+    )
+
+
+  # ----------------------------------------------------------
+  # 6. Calcular población expandida
+  # ----------------------------------------------------------
+
+  cuadro <- base %>%
+    group_by(
+      Region,
+      area_formacion,
+      Institucion
+    ) %>%
+
+    summarise(
+      poblacion = sum(
+        factor_original,
+        na.rm = TRUE
+      ),
+      .groups = "drop"
+    ) %>%
+
+    mutate(
+      anio = anio_actual
+    )
+
+
+  # ----------------------------------------------------------
+  # 7. Variables de orden
+  # ----------------------------------------------------------
+
+  cuadro_final <- cuadro %>%
+    mutate(
+
+      orden_region = case_when(
+        Region == "Central" ~ 1L,
+        Region == "Chorotega" ~ 2L,
+        Region == "Pacífico Central" ~ 3L,
+        Region == "Brunca" ~ 4L,
+        Region == "Huetar Atlántica" ~ 5L,
+        Region == "Huetar Norte" ~ 6L,
+        TRUE ~ NA_integer_
+      ),
+
+      orden_area = case_when(
+        area_formacion ==
+          "Educación" ~ 1L,
+
+        area_formacion ==
+          "Humanidades y artes" ~ 2L,
+
+        area_formacion ==
+          "Ciencias sociales, educación comercial y derecho" ~ 3L,
+
+        area_formacion ==
+          "Ciencias" ~ 4L,
+
+        area_formacion ==
+          "Ingeniería, industria y construcción" ~ 5L,
+
+        area_formacion ==
+          "Agricultura" ~ 6L,
+
+        area_formacion ==
+          "Salud y servicios sociales" ~ 7L,
+
+        area_formacion ==
+          "Otros servicios" ~ 8L,
+
+        area_formacion ==
+          "Ignorada" ~ 9L,
+
+        TRUE ~ NA_integer_
+      ),
+
+      orden_institucion = case_when(
+        Institucion == "INA" ~ 1L,
+        Institucion == "Instituto privado" ~ 2L,
+        Institucion == "Colegio universitario" ~ 3L,
+        Institucion == "Universidad pública" ~ 4L,
+        Institucion == "Universidad privada" ~ 5L,
+        Institucion == "Institución pública" ~ 6L,
+        Institucion == "Empresa privada" ~ 7L,
+        Institucion == "Extranjero" ~ 8L,
+        Institucion == "Otro" ~ 9L,
+        Institucion == "Ignorada" ~ 10L,
+        TRUE ~ NA_integer_
+      )
+    ) %>%
+
+
+    # --------------------------------------------------------
+    # 8. Estructura final
+    # --------------------------------------------------------
+
+    select(
+      anio,
+      Region,
+      area_formacion,
+      Institucion,
+      poblacion,
+      orden_region,
+      orden_area,
+      orden_institucion
+    ) %>%
+
+    arrange(
+      anio,
+      orden_region,
+      orden_area,
+      orden_institucion
+    )
+
+
+  return(cuadro_final)
+}
+```
+
+
+
+```{r}
+CuadroAreaInstitucion_2010_2025 <- function(
+    ruta_enaho,
+    mapa_variables
+) {
+
+  anios <- 2010:2025
+
+  rutas <- file.path(
+    ruta_enaho,
+    paste0("ENAHO", anios, ".sav")
+  )
+
+  faltantes <- rutas[!file.exists(rutas)]
+
+  if (length(faltantes) > 0) {
+    stop(
+      paste0(
+        "No se encontraron los siguientes archivos:\n",
+        paste(
+          faltantes,
+          collapse = "\n"
+        )
+      )
+    )
+  }
+
+  resultado <- purrr::map2_dfr(
+    rutas,
+    anios,
+
+    function(ruta, anio_actual) {
+
+      datos <- haven::read_sav(ruta)
+
+      CuadroAreaInstitucion(
+        datos = datos,
+        anio = anio_actual,
+        mapa_variables = mapa_variables
+      )
+    }
+  )
+
+  resultado <- resultado %>%
+    arrange(
+      anio,
+      orden_region,
+      orden_area,
+      orden_institucion
+    )
+
+  return(resultado)
+}
+```
+
+
+```{r}
+cuadro_area_final <- CuadroAreaInstitucion_2010_2025(
+  ruta_enaho = ruta_enaho,
+  mapa_variables = mapa_variables
+)
+```
+
+
+```{r}
+CuadroSegundoIdioma <- function(
+    datos,
+    anio,
+    mapa_variables
+) {
+
+  # ----------------------------------------------------------
+  # 1. Limpiar nombres
+  # ----------------------------------------------------------
+
+  datos <- datos %>%
+    janitor::clean_names()
+
+  anio_actual <- as.integer(anio)
+
+
+  # ----------------------------------------------------------
+  # 2. Obtener variables correspondientes al año
+  # ----------------------------------------------------------
+
+  vars <- mapa_variables %>%
+    dplyr::filter(.data$anio == anio_actual)
+
+  if (nrow(vars) != 1) {
+    stop(
+      paste0(
+        "No se encontró una configuración única para el año ",
+        anio_actual
+      )
+    )
+  }
+
+
+  var_sexo   <- vars$sexo
+  var_edad   <- vars$edad
+  var_factor <- vars$factor
+  var_zona   <- vars$zona
+
+
+  # ----------------------------------------------------------
+  # 3. Definir variables de idioma según periodo
+  # ----------------------------------------------------------
+
+  if (anio_actual <= 2012) {
+
+    var_idioma <- vars$idioma_directo
+
+    variables_necesarias <- c(
+      var_sexo,
+      var_edad,
+      var_factor,
+      var_zona,
+      var_idioma
+    )
+
+  } else {
+
+    var_domina <- vars$domina_segundo_idioma
+    var_idioma <- vars$segundo_idioma
+
+    variables_necesarias <- c(
+      var_sexo,
+      var_edad,
+      var_factor,
+      var_zona,
+      var_domina,
+      var_idioma
+    )
+  }
+
+
+  # ----------------------------------------------------------
+  # 4. Verificar variables
+  # ----------------------------------------------------------
+
+  variables_faltantes <- setdiff(
+    variables_necesarias,
+    names(datos)
+  )
+
+  if (length(variables_faltantes) > 0) {
+
+    stop(
+      paste0(
+        "En ENAHO ",
+        anio_actual,
+        " faltan las variables: ",
+        paste(
+          variables_faltantes,
+          collapse = ", "
+        )
+      )
+    )
+  }
+
+
+  # ----------------------------------------------------------
+  # 5. Preparar variables comunes
+  # ----------------------------------------------------------
+
+  base <- datos %>%
+    mutate(
+
+      sexo_original =
+        as.numeric(.data[[var_sexo]]),
+
+      edad_original =
+        as.numeric(.data[[var_edad]]),
+
+      factor_original =
+        as.numeric(.data[[var_factor]]),
+
+      zona_original =
+        as.numeric(.data[[var_zona]]),
+
+
+      # Sexo
+      Sexo = case_when(
+        sexo_original == 1 ~ "Hombre",
+        sexo_original == 2 ~ "Mujer",
+        TRUE ~ NA_character_
+      ),
+
+
+      # Zona
+      Zona = case_when(
+        zona_original == 1 ~ "Urbano",
+        zona_original == 2 ~ "Rural",
+        TRUE ~ NA_character_
+      )
+    )
+
+
+  # ----------------------------------------------------------
+  # 6. Homologar segundo idioma según periodo
+  # ----------------------------------------------------------
+
+  if (anio_actual <= 2012) {
+
+    base <- base %>%
+      mutate(
+
+        idioma_original =
+          as.numeric(.data[[var_idioma]]),
+
+        segundo_idioma = case_when(
+
+          idioma_original == 1 ~
+            "Inglés",
+
+          idioma_original %in% c(2, 3) ~
+            "Otro idioma",
+
+          TRUE ~ NA_character_
+        )
+      )
+
+  } else {
+
+    base <- base %>%
+      mutate(
+
+        domina_original =
+          as.numeric(.data[[var_domina]]),
+
+        idioma_original =
+          as.numeric(.data[[var_idioma]]),
+
+        segundo_idioma = case_when(
+
+          domina_original == 1 &
+            idioma_original == 1 ~
+            "Inglés",
+
+          domina_original == 1 &
+            idioma_original %in% c(2, 3, 4) ~
+            "Otro idioma",
+
+          TRUE ~ NA_character_
+        )
+      )
+  }
+
+
+  # ----------------------------------------------------------
+  # 7. Universo
+  # Población de 10 años y más que domina un segundo idioma
+  # ----------------------------------------------------------
+
+  base <- base %>%
+    filter(
+
+      (
+        edad_original >= 10 &
+          edad_original <= 97
+      ) |
+        edad_original %in% c(98, 99),
+
+      !is.na(Sexo),
+      !is.na(Zona),
+      !is.na(segundo_idioma),
+      !is.na(factor_original)
+    )
+
+
+  # ----------------------------------------------------------
+  # 8. Calcular población expandida
+  # ----------------------------------------------------------
+
+  cuadro <- base %>%
+    group_by(
+      Zona,
+      Sexo,
+      segundo_idioma
+    ) %>%
+
+    summarise(
+      poblacion = sum(
+        factor_original,
+        na.rm = TRUE
+      ),
+      .groups = "drop"
+    ) %>%
+
+    mutate(
+      anio = anio_actual
+    )
+
+
+  # ----------------------------------------------------------
+  # 9. Variables de orden
+  # ----------------------------------------------------------
+
+  cuadro_final <- cuadro %>%
+    mutate(
+
+      orden_zona = case_when(
+        Zona == "Urbano" ~ 1L,
+        Zona == "Rural" ~ 2L,
+        TRUE ~ NA_integer_
+      ),
+
+      orden_sexo = case_when(
+        Sexo == "Hombre" ~ 1L,
+        Sexo == "Mujer" ~ 2L,
+        TRUE ~ NA_integer_
+      ),
+
+      orden_idioma = case_when(
+        segundo_idioma == "Inglés" ~ 1L,
+        segundo_idioma == "Otro idioma" ~ 2L,
+        TRUE ~ NA_integer_
+      )
+    ) %>%
+
+    select(
+      anio,
+      Zona,
+      Sexo,
+      segundo_idioma,
+      poblacion,
+      orden_zona,
+      orden_sexo,
+      orden_idioma
+    ) %>%
+
+    arrange(
+      anio,
+      orden_zona,
+      orden_sexo,
+      orden_idioma
+    )
+
+
+  return(cuadro_final)
+}
+```
+
+
+```{r}
+CuadroSegundoIdioma_2010_2025 <- function(
+    ruta_enaho,
+    mapa_variables
+) {
+
+  # ----------------------------------------------------------
+  # 1. Años a procesar
+  # ----------------------------------------------------------
+
+  anios <- 2010:2025
+
+
+  # ----------------------------------------------------------
+  # 2. Construir rutas
+  # ----------------------------------------------------------
+
+  rutas <- file.path(
+    ruta_enaho,
+    paste0("ENAHO", anios, ".sav")
+  )
+
+
+  # ----------------------------------------------------------
+  # 3. Verificar que existan todos los archivos
+  # ----------------------------------------------------------
+
+  faltantes <- rutas[!file.exists(rutas)]
+
+  if (length(faltantes) > 0) {
+
+    stop(
+      paste0(
+        "No se encontraron los siguientes archivos:\n",
+        paste(
+          faltantes,
+          collapse = "\n"
+        )
+      )
+    )
+  }
+
+
+  # ----------------------------------------------------------
+  # 4. Procesar todos los años
+  # ----------------------------------------------------------
+
+  resultado <- purrr::map2_dfr(
+    rutas,
+    anios,
+
+    function(ruta, anio_actual) {
+
+      datos <- haven::read_sav(ruta)
+
+      CuadroSegundoIdioma(
+        datos = datos,
+        anio = anio_actual,
+        mapa_variables = mapa_variables
+      )
+    }
+  )
+
+
+  # ----------------------------------------------------------
+  # 5. Orden final
+  # ----------------------------------------------------------
+
+  resultado <- resultado %>%
+    arrange(
+      anio,
+      orden_zona,
+      orden_sexo,
+      orden_idioma
+    )
+
+
+  return(resultado)
+}
+```
+
+```{r}
+cuadro_idioma_final <- CuadroSegundoIdioma_2010_2025(
+  ruta_enaho = ruta_enaho,
+  mapa_variables = mapa_variables
+)
+```
+
+
+```{r}
+library(readxl)
+library(writexl)
+
+write_xlsx(
+  list(
+
+    "Nivel de instruccion" =
+      cuadro_nivel_final,
+
+    "Asistencia formal" =
+      cuadro_asistencia_final,
+
+    "Educacion no formal" =
+      cuadro_enf_final,
+
+    "Area e institucion" =
+      cuadro_area_final,
+
+    "Segundo idioma" =
+      cuadro_idioma_final
+  ),
+
+  path = "D:/Practica profesional 1/Desarrollo del proyecto/Cuadros Homologados/CuadrosEducacion.xlsx"
+)
+```
+
+
+

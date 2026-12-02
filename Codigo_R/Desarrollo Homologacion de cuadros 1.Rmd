@@ -1,0 +1,1928 @@
+---
+title: "dplyr cuadros"
+author: "Julian Marquez Chavarria-C34581"
+date: "2026-05-13"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+```{r}
+library(foreign)
+library(dplyr)
+library(ggplot2)
+library(haven)
+library(tidyverse)
+library(janitor)
+library(lubridate)
+library(writexl)
+```
+
+
+## actual
+
+```{r, warning=FALSE}
+
+ENAHO_2010 <- read_sav("D:/Practica profesional 1/Desarrollo del proyecto/ENAHO/ENAHO2010.sav")
+
+ENAHO_2010 = ENAHO_2010 %>% clean_names()
+ENAHO1_2010V =ENAHO1_2010V %>% mutate(
+    quintilIngreso = case_when(
+      q_ipcn == 1 ~ "Q1",
+      q_ipcn == 2 ~ "Q2",
+      q_ipcn == 3 ~ "Q3",
+      q_ipcn == 4 ~ "Q4",
+      q_ipcn == 5 ~ "Q5",
+      is.na(q_ipcn) ~ "Ignorado"
+    ))
+
+
+viviendas2010= ENAHO1_2010V %>% 
+  filter(linea==1 & hogar==1)
+
+
+TenenciaTIC2010= viviendas2010 %>% 
+  mutate(
+    con_televisor=if_else(v18k==5 | v18j == 3,1,0),
+    con_tel_celular=if_else(v18a==1,1,0),
+    con_tel_residencial=if_else(v18b==3,1,0),
+    con_radio=if_else(v18g==5,1,0),
+    con_computadora=if_else(v18f==3,1,0),
+    con_servi_telpaga = if_else(v18l==7 | v18m == 1 ,1,0),
+    con_servi_internet = if_else(v19==1,1,0),
+    con_telcel_pero_sin_TelRes = if_else(v18a == 1 & v18b == 4,1,0),
+    con_telres_Pero_Sin_TelCel = ifelse(v18a == 2 & v18b == 3,1, 0),
+    con_telres_Y_Con_TelCel = ifelse(v18a == 1 & v18b == 3,1, 0),
+  ) %>% mutate(Region=case_when(
+  region == 1 ~ "central",
+  region == 2 ~ "chorotega",
+  region == 3 ~ "pacífico central",
+  region == 4 ~ "brunca",
+  region == 5 ~ "huetar atlántica",
+  region == 6 ~ "huetar norte"
+  )) %>% mutate(Zona=case_when(
+    zona==1 ~ "urbano",
+    zona==2 ~ "rural"
+  ),
+  anio=rep(2010,1)
+  ) %>% 
+  pivot_longer(
+    cols = c(
+      con_televisor,
+      con_tel_celular,
+      con_tel_residencial,
+      con_radio,
+      con_computadora,
+      con_servi_telpaga,
+      con_servi_internet,
+      con_telcel_pero_sin_TelRes,
+      con_telres_Pero_Sin_TelCel,
+      con_telres_Y_Con_TelCel
+    ),
+    names_to = "tenencia_tic",
+    values_to = "tiene_tic"
+  )  %>%
+  group_by(anio,Zona,Region,quintilIngreso, tenencia_tic) %>%
+  summarise(
+    viviendas = sum(if_else(tiene_tic == 1, factor, 0), na.rm = TRUE)
+  )
+  
+
+
+
+```
+
+
+#totales 2010
+
+```{r}
+TotalesViviendas2010 <- viviendas2010 %>%
+  mutate(
+    Region = case_when(
+      region == 1 ~ "central",
+      region == 2 ~ "chorotega",
+      region == 3 ~ "pacífico central",
+      region == 4 ~ "brunca",
+      region == 5 ~ "huetar atlántica",
+      region == 6 ~ "huetar norte"
+    ),
+    Zona = case_when(
+      zona == 1 ~ "urbano",
+      zona == 2 ~ "rural"
+    ),
+    anio = 2010
+  ) %>%
+  group_by(anio, Zona, Region, quintilIngreso) %>%
+  summarise(
+    total_viviendas = sum(factor, na.rm = TRUE),
+    .groups = "drop"
+  )
+rm(ENAHO1_2010V)
+rm(viviendas2010)
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+```{r,warning=FALSE}
+
+
+ENAHO1_2011V <- read_sav("D:/Practica profesional 1/Desarrollo del proyecto/ENAHO/ENAHO2011.sav")
+
+ENAHO1_2011V = ENAHO1_2011V %>% clean_names()
+ENAHO1_2011V =ENAHO1_2011V %>% mutate(
+    quintilIngreso = case_when(
+      q_ipcn == 1 ~ "Q1",
+      q_ipcn == 2 ~ "Q2",
+      q_ipcn == 3 ~ "Q3",
+      q_ipcn == 4 ~ "Q4",
+      q_ipcn == 5 ~ "Q5",
+      is.na(q_ipcn) ~ "Ignorado"
+    ))
+
+
+viviendas2011= ENAHO1_2011V %>% 
+  filter(linea==1 & hogar==1)
+
+
+TenenciaTIC2011= viviendas2011 %>% 
+  mutate(
+    con_fax=ifelse(v18g==5,1,0),
+    con_televisor=if_else(v18k==5 | v18l == 7,1,0),
+    con_tel_celular=if_else(v18a==1,1,0),
+    con_tel_residencial=if_else(v18b==3,1,0),
+    con_radio=if_else(v18h==7,1,0),
+    con_computadora=if_else(v18f==3,1,0),
+    con_servi_telpaga = if_else(v18m==1 | v18n == 3 ,1,0),
+    con_servi_internet = if_else(v19a==1,1,0),
+    con_telcel_pero_sin_TelRes = if_else(v18a == 1 & v18b == 4,1,0),
+    con_telres_Pero_Sin_TelCel = ifelse(v18a == 2 & v18b == 3,1, 0),
+    con_telres_Y_Con_TelCel = ifelse(v18a == 1 & v18b == 3,1, 0),
+  ) %>% mutate(Region=case_when(
+  region == 1 ~ "central",
+  region == 2 ~ "chorotega",
+  region == 3 ~ "pacífico central",
+  region == 4 ~ "brunca",
+  region == 5 ~ "huetar atlántica",
+  region == 6 ~ "huetar norte"
+  )) %>% mutate(Zona=case_when(
+    zona==1 ~ "urbano",
+    zona==2 ~ "rural"
+  ),
+  anio=rep(2011,1)
+  ) %>% 
+  pivot_longer(
+    cols = c(
+      con_fax,
+      con_televisor,
+      con_tel_celular,
+      con_tel_residencial,
+      con_radio,
+      con_computadora,
+      con_servi_telpaga,
+      con_servi_internet,
+      con_telcel_pero_sin_TelRes,
+      con_telres_Pero_Sin_TelCel,
+      con_telres_Y_Con_TelCel
+    ),
+    names_to = "tenencia_tic",
+    values_to = "tiene_tic"
+  )  %>%
+  group_by(anio,Zona,Region,quintilIngreso, tenencia_tic) %>%
+  summarise(
+    viviendas = sum(if_else(tiene_tic == 1, factor, 0), na.rm = TRUE)
+  )
+  
+
+
+```
+
+
+#total 2011
+
+```{r}
+TotalesViviendas2011 <- viviendas2011 %>%
+  mutate(
+    Region = case_when(
+      region == 1 ~ "central",
+      region == 2 ~ "chorotega",
+      region == 3 ~ "pacífico central",
+      region == 4 ~ "brunca",
+      region == 5 ~ "huetar atlántica",
+      region == 6 ~ "huetar norte"
+    ),
+    Zona = case_when(
+      zona == 1 ~ "urbano",
+      zona == 2 ~ "rural"
+    ),
+    anio = 2011
+  ) %>%
+  group_by(anio, Zona, Region, quintilIngreso) %>%
+  summarise(
+    total_viviendas = sum(factor, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+rm(viviendas2011)
+rm(ENAHO1_2011V)
+
+
+```
+
+
+
+
+
+
+
+```{r, warning=FALSE}
+
+ENAHO1_2012V <- read_sav("D:/Practica profesional 1/Desarrollo del proyecto/ENAHO/ENAHO2012.sav")
+
+ENAHO1_2012V = ENAHO1_2012V %>% clean_names()
+
+
+ENAHO1_2012V =ENAHO1_2012V %>% mutate(
+    quintilIngreso = case_when(
+      q_ipcn == 1 ~ "Q1",
+      q_ipcn == 2 ~ "Q2",
+      q_ipcn == 3 ~ "Q3",
+      q_ipcn == 4 ~ "Q4",
+      q_ipcn == 5 ~ "Q5",
+      is.na(q_ipcn) ~ "Ignorado"
+    ))
+
+
+viviendas2012= ENAHO1_2012V %>% 
+  filter(linea==1 & hogar==1)
+
+
+TenenciaTIC2012= viviendas2012 %>% 
+  mutate(
+    con_fax=ifelse(v18g== 7,1,0),
+    con_televisor=if_else(v18k== 7 | v18l== 1,1,0),
+    con_tel_celular=if_else(v18a== 1,1,0),
+    con_tel_residencial=if_else(v18b== 3,1,0),
+    con_radio=if_else(v18h==1,1,0),
+    con_computadora=if_else(v18f==3 | v18ff== 5,1,0),
+    con_servi_telpaga = if_else(v18m==5 ,1,0),
+    con_servi_internet = if_else(v19a==1,1,0),
+    con_telcel_pero_sin_TelRes = if_else(v18a == 1 & v18b == 4,1,0),
+    con_telres_Pero_Sin_TelCel = ifelse(v18a == 2 & v18b == 3,1, 0),
+    con_telres_Y_Con_TelCel = ifelse(v18a == 1 & v18b == 3,1, 0),
+  ) %>% mutate(Region=case_when(
+  region == 1 ~ "central",
+  region == 2 ~ "chorotega",
+  region == 3 ~ "pacífico central",
+  region == 4 ~ "brunca",
+  region == 5 ~ "huetar atlántica",
+  region == 6 ~ "huetar norte"
+  )) %>% mutate(Zona=case_when(
+    zona==1 ~ "urbano",
+    zona==2 ~ "rural"
+  ),
+  anio=rep(2012,1)
+  ) %>% 
+  pivot_longer(
+    cols = c(
+      con_fax,
+      con_televisor,
+      con_tel_celular,
+      con_tel_residencial,
+      con_radio,
+      con_computadora,
+      con_servi_telpaga,
+      con_servi_internet,
+      con_telcel_pero_sin_TelRes,
+      con_telres_Pero_Sin_TelCel,
+      con_telres_Y_Con_TelCel
+    ),
+    names_to = "tenencia_tic",
+    values_to = "tiene_tic"
+  )  %>%
+  group_by(anio,Zona,Region,quintilIngreso, tenencia_tic) %>%
+  summarise(
+    viviendas = sum(if_else(tiene_tic == 1, factor, 0), na.rm = TRUE)
+  )
+#
+
+```
+
+
+```{r}
+TotalesViviendas2012 <- viviendas2012 %>%
+  mutate(
+    Region = case_when(
+      region == 1 ~ "central",
+      region == 2 ~ "chorotega",
+      region == 3 ~ "pacífico central",
+      region == 4 ~ "brunca",
+      region == 5 ~ "huetar atlántica",
+      region == 6 ~ "huetar norte"
+    ),
+    Zona = case_when(
+      zona == 1 ~ "urbano",
+      zona == 2 ~ "rural"
+    ),
+    anio = 2012
+  ) %>%
+  group_by(anio, Zona, Region, quintilIngreso) %>%
+  summarise(
+    total_viviendas = sum(factor, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+
+rm(ENAHO1_2012V)
+rm(viviendas2012)
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+```{r, warning=FALSE}
+
+
+ENAHO1_2013V <- read_sav("D:/Practica profesional 1/Desarrollo del proyecto/ENAHO/ENAHO2013.sav")
+
+
+
+
+ENAHO1_2013V = ENAHO1_2013V %>% clean_names()
+
+
+ENAHO1_2013V =ENAHO1_2013V %>% mutate(
+    quintilIngreso = case_when(
+      q_ipcn == 1 ~ "Q1",
+      q_ipcn == 2 ~ "Q2",
+      q_ipcn == 3 ~ "Q3",
+      q_ipcn == 4 ~ "Q4",
+      q_ipcn == 5 ~ "Q5",
+      is.na(q_ipcn) ~ "Ignorado"
+    ))
+
+
+viviendas2013= ENAHO1_2013V %>% 
+  filter(linea==1 & hogar==1)
+
+
+TenenciaTIC2013= viviendas2013 %>% 
+  mutate(
+    con_fax=ifelse(v18h== 7,1,0),
+    con_televisor=if_else(v18l== 7 | v18m== 1,1,0),
+    con_tel_celular=if_else(v18a== 1,1,0),
+    con_tel_residencial=if_else(v18b== 3,1,0),
+    con_radio=if_else(v18i==1,1,0),
+    con_computadora=if_else(v18f==3 | v18g== 5,1,0),
+    con_servi_telpaga = if_else(v18n==3 ,1,0),
+    con_servi_internet = if_else(v19==1,1,0),
+    con_telcel_pero_sin_TelRes = if_else(v18a == 1 & v18b == 4,1,0),
+    con_telres_Pero_Sin_TelCel = ifelse(v18a == 2 & v18b == 3,1, 0),
+    con_telres_Y_Con_TelCel = ifelse(v18a == 1 & v18b == 3,1, 0),
+  ) %>% mutate(Region=case_when(
+  region == 1 ~ "central",
+  region == 2 ~ "chorotega",
+  region == 3 ~ "pacífico central",
+  region == 4 ~ "brunca",
+  region == 5 ~ "huetar atlántica",
+  region == 6 ~ "huetar norte"
+  )) %>% mutate(Zona=case_when(
+    zona==1 ~ "urbano",
+    zona==2 ~ "rural"
+  ),
+  anio=rep(2013,1)
+  ) %>% 
+  pivot_longer(
+    cols = c(
+      con_fax,
+      con_televisor,
+      con_tel_celular,
+      con_tel_residencial,
+      con_radio,
+      con_computadora,
+      con_servi_telpaga,
+      con_servi_internet,
+      con_telcel_pero_sin_TelRes,
+      con_telres_Pero_Sin_TelCel,
+      con_telres_Y_Con_TelCel
+    ),
+    names_to = "tenencia_tic",
+    values_to = "tiene_tic"
+  )  %>%
+  group_by(anio,Zona,Region,quintilIngreso, tenencia_tic) %>%
+  summarise(
+    viviendas = sum(if_else(tiene_tic == 1, factor, 0), na.rm = TRUE)
+  )
+
+
+```
+
+
+
+```{r}
+TotalesViviendas2013 <- viviendas2013 %>%
+  mutate(
+    Region = case_when(
+      region == 1 ~ "central",
+      region == 2 ~ "chorotega",
+      region == 3 ~ "pacífico central",
+      region == 4 ~ "brunca",
+      region == 5 ~ "huetar atlántica",
+      region == 6 ~ "huetar norte"
+    ),
+    Zona = case_when(
+      zona == 1 ~ "urbano",
+      zona == 2 ~ "rural"
+    ),
+    anio = 2013
+  ) %>%
+  group_by(anio, Zona, Region, quintilIngreso) %>%
+  summarise(
+    total_viviendas = sum(factor, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+rm(ENAHO1_2013V)
+rm(viviendas2013)
+```
+
+
+
+
+
+
+
+
+```{r, message=FALSE, warning=FALSE}
+
+
+
+ENAHO1_2014V <- read_sav("D:/Practica profesional 1/Desarrollo del proyecto/ENAHO/ENAHO2014.sav")
+
+
+
+ENAHO1_2014V = ENAHO1_2014V %>% clean_names()
+#ENAHO_2014 = ENAHO_2014 %>% clean_names()
+
+ENAHO1_2014V =ENAHO1_2014V %>% mutate(
+    quintilIngreso = case_when(
+      q_ipcn == 1 ~ "Q1",
+      q_ipcn == 2 ~ "Q2",
+      q_ipcn == 3 ~ "Q3",
+      q_ipcn == 4 ~ "Q4",
+      q_ipcn == 5 ~ "Q5",
+      is.na(q_ipcn) ~ "Ignorado"
+    ))
+
+
+viviendas2014= ENAHO1_2014V %>% 
+  filter(linea==1 & hogar==1)
+
+
+TenenciaTIC2014= viviendas2014 %>% 
+  mutate(
+    con_fax=ifelse(v18h== 7,1,0),
+    con_televisor=if_else(v18l== 7 | v18m== 1,1,0),
+    con_tel_celular=if_else(v18a== 1,1,0),
+    con_tel_residencial=if_else(v18b== 3,1,0),
+    con_radio=if_else(v18i==1,1,0),
+    con_computadora=if_else(v18f==3 | v18g== 5,1,0),
+    con_servi_telpaga = if_else(v18n==3 ,1,0),
+    con_servi_internet = if_else(v19==1,1,0),
+    con_telcel_pero_sin_TelRes = if_else(v18a == 1 & v18b == 4,1,0),
+    con_telres_Pero_Sin_TelCel = ifelse(v18a == 2 & v18b == 3,1, 0),
+    con_telres_Y_Con_TelCel = ifelse(v18a == 1 & v18b == 3,1, 0),
+  ) %>% mutate(Region=case_when(
+  region == 1 ~ "central",
+  region == 2 ~ "chorotega",
+  region == 3 ~ "pacífico central",
+  region == 4 ~ "brunca",
+  region == 5 ~ "huetar atlántica",
+  region == 6 ~ "huetar norte"
+  )) %>% mutate(Zona=case_when(
+    zona==1 ~ "urbano",
+    zona==2 ~ "rural"
+  ),
+  anio=rep(2014,1)
+  ) %>% 
+  pivot_longer(
+    cols = c(
+      con_fax,
+      con_televisor,
+      con_tel_celular,
+      con_tel_residencial,
+      con_radio,
+      con_computadora,
+      con_servi_telpaga,
+      con_servi_internet,
+      con_telcel_pero_sin_TelRes,
+      con_telres_Pero_Sin_TelCel,
+      con_telres_Y_Con_TelCel
+    ),
+    names_to = "tenencia_tic",
+    values_to = "tiene_tic"
+  )  %>%
+  group_by(anio,Zona,Region,quintilIngreso, tenencia_tic) %>%
+  summarise(
+    viviendas = sum(if_else(tiene_tic == 1, factor, 0), na.rm = TRUE)
+  )
+
+
+
+
+```
+
+
+
+
+```{r}
+TotalesViviendas2014 <- viviendas2014 %>%
+  mutate(
+    Region = case_when(
+      region == 1 ~ "central",
+      region == 2 ~ "chorotega",
+      region == 3 ~ "pacífico central",
+      region == 4 ~ "brunca",
+      region == 5 ~ "huetar atlántica",
+      region == 6 ~ "huetar norte"
+    ),
+    Zona = case_when(
+      zona == 1 ~ "urbano",
+      zona == 2 ~ "rural"
+    ),
+    anio = 2014
+  ) %>%
+  group_by(anio, Zona, Region, quintilIngreso) %>%
+  summarise(
+    total_viviendas = sum(factor, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+rm(ENAHO1_2014V)
+rm(viviendas2014)
+
+```
+
+
+
+
+
+
+
+```{r, warning=FALSE}
+
+
+ENAHO1_2015V <- read_sav("D:/Practica profesional 1/Desarrollo del proyecto/ENAHO/ENAHO2015.sav")
+
+ENAHO1_2015V = ENAHO1_2015V %>% clean_names()
+
+ENAHO1_2015V =ENAHO1_2015V %>% mutate(
+    quintilIngreso = case_when(
+      q_ipcn == 1 ~ "Q1",
+      q_ipcn == 2 ~ "Q2",
+      q_ipcn == 3 ~ "Q3",
+      q_ipcn == 4 ~ "Q4",
+      q_ipcn == 5 ~ "Q5",
+      is.na(q_ipcn) ~ "Ignorado"
+    ))
+
+
+viviendas2015= ENAHO1_2015V %>% 
+  filter(linea==1 & hogar==1)
+
+
+TenenciaTIC2015= viviendas2015 %>% 
+  mutate(
+    con_fax=ifelse(v18h== 7,1,0),
+    con_televisor=if_else(v18l== 7 | v18m== 1,1,0),
+    con_tel_celular=if_else(v18a== 1,1,0),
+    con_tel_residencial=if_else(v18b== 3,1,0),
+    con_radio=if_else(v18i==1,1,0),
+    con_computadora=if_else(v18f==3 | v18g== 5,1,0),
+    con_servi_telpaga = if_else(v18o==3 | v18p== 5 | v18r== 7,1,0),
+    con_servi_internet = if_else(v19==1,1,0),
+    con_telcel_pero_sin_TelRes = if_else(v18a == 1 & v18b == 4,1,0),
+    con_telres_Pero_Sin_TelCel = ifelse(v18a == 2 & v18b == 3,1, 0),
+    con_telres_Y_Con_TelCel = ifelse(v18a == 1 & v18b == 3,1, 0),
+  ) %>% mutate(Region=case_when(
+  region == 1 ~ "central",
+  region == 2 ~ "chorotega",
+  region == 3 ~ "pacífico central",
+  region == 4 ~ "brunca",
+  region == 5 ~ "huetar atlántica",
+  region == 6 ~ "huetar norte"
+  )) %>% mutate(Zona=case_when(
+    zona==1 ~ "urbano",
+    zona==2 ~ "rural"
+  ),
+  anio=rep(2015,1)
+  ) %>% 
+  pivot_longer(
+    cols = c(
+      con_fax,
+      con_televisor,
+      con_tel_celular,
+      con_tel_residencial,
+      con_radio,
+      con_computadora,
+      con_servi_telpaga,
+      con_servi_internet,
+      con_telcel_pero_sin_TelRes,
+      con_telres_Pero_Sin_TelCel,
+      con_telres_Y_Con_TelCel
+    ),
+    names_to = "tenencia_tic",
+    values_to = "tiene_tic"
+  )  %>%
+  group_by(anio,Zona,Region,quintilIngreso, tenencia_tic) %>%
+  summarise(
+    viviendas = sum(if_else(tiene_tic == 1, factor, 0), na.rm = TRUE)
+  )
+
+## tomar en cuenta 
+
+
+
+
+
+```
+
+
+
+```{r}
+TotalesViviendas2015 <- viviendas2015 %>%
+  mutate(
+    Region = case_when(
+      region == 1 ~ "central",
+      region == 2 ~ "chorotega",
+      region == 3 ~ "pacífico central",
+      region == 4 ~ "brunca",
+      region == 5 ~ "huetar atlántica",
+      region == 6 ~ "huetar norte"
+    ),
+    Zona = case_when(
+      zona == 1 ~ "urbano",
+      zona == 2 ~ "rural"
+    ),
+    anio = 2015
+  ) %>%
+  group_by(anio, Zona, Region, quintilIngreso) %>%
+  summarise(
+    total_viviendas = sum(factor, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+rm(ENAHO1_2015V)
+rm(viviendas2015)
+```
+
+
+
+
+
+
+
+
+
+
+```{r, warning=FALSE}
+
+ENAHO1_2016V <- read_sav("D:/Practica profesional 1/Desarrollo del proyecto/ENAHO/ENAHO2016.sav")
+
+
+
+ENAHO1_2016V = ENAHO1_2016V %>% clean_names()
+
+ENAHO1_2016V =ENAHO1_2016V %>% mutate(
+    quintilIngreso = case_when(
+      q_ipcn == 1 ~ "Q1",
+      q_ipcn == 2 ~ "Q2",
+      q_ipcn == 3 ~ "Q3",
+      q_ipcn == 4 ~ "Q4",
+      q_ipcn == 5 ~ "Q5",
+      is.na(q_ipcn) ~ "Ignorado"
+    ))
+
+
+viviendas2016= ENAHO1_2016V %>% 
+  filter(linea==1 & hogar==1)
+
+
+TenenciaTIC2016= viviendas2016 %>% 
+  mutate(
+    con_fax=ifelse(v18h== 7,1,0),
+    con_televisor=if_else(v18l== 7 | v18m== 1,1,0),
+    con_tel_celular=if_else(v18a== 1,1,0),
+    con_tel_residencial=if_else(v18b== 3,1,0),
+    con_radio=if_else(v18i==1,1,0),
+    con_computadora=if_else(v18f==3 | v18g== 5,1,0),
+     con_servi_telpaga = if_else(v18o==3 | v18p== 5 | v18r== 7,1,0),
+    con_servi_internet = if_else(v19==1,1,0),
+    con_telcel_pero_sin_TelRes = if_else(v18a == 1 & v18b == 4,1,0),
+    con_telres_Pero_Sin_TelCel = ifelse(v18a == 2 & v18b == 3,1, 0),
+    con_telres_Y_Con_TelCel = ifelse(v18a == 1 & v18b == 3,1, 0),
+  ) %>% mutate(Region=case_when(
+  region == 1 ~ "central",
+  region == 2 ~ "chorotega",
+  region == 3 ~ "pacífico central",
+  region == 4 ~ "brunca",
+  region == 5 ~ "huetar atlántica",
+  region == 6 ~ "huetar norte"
+  )) %>% mutate(Zona=case_when(
+    zona==1 ~ "urbano",
+    zona==2 ~ "rural"
+  ),
+  anio=rep(2016,1)
+  ) %>% 
+  pivot_longer(
+    cols = c(
+      con_fax,
+      con_televisor,
+      con_tel_celular,
+      con_tel_residencial,
+      con_radio,
+      con_computadora,
+      con_servi_telpaga,
+      con_servi_internet,
+      con_telcel_pero_sin_TelRes,
+      con_telres_Pero_Sin_TelCel,
+      con_telres_Y_Con_TelCel
+    ),
+    names_to = "tenencia_tic",
+    values_to = "tiene_tic"
+  )  %>%
+  group_by(anio,Zona,Region,quintilIngreso, tenencia_tic) %>%
+  summarise(
+    viviendas = sum(if_else(tiene_tic == 1, factor, 0), na.rm = TRUE)
+  )
+
+
+
+```
+
+
+
+```{r}
+TotalesViviendas2016 <- viviendas2016 %>%
+  mutate(
+    Region = case_when(
+      region == 1 ~ "central",
+      region == 2 ~ "chorotega",
+      region == 3 ~ "pacífico central",
+      region == 4 ~ "brunca",
+      region == 5 ~ "huetar atlántica",
+      region == 6 ~ "huetar norte"
+    ),
+    Zona = case_when(
+      zona == 1 ~ "urbano",
+      zona == 2 ~ "rural"
+    ),
+    anio = 2016
+  ) %>%
+  group_by(anio, Zona, Region, quintilIngreso) %>%
+  summarise(
+    total_viviendas = sum(factor, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+rm(ENAHO1_2016V)
+rm(viviendas2016)
+```
+
+
+
+
+
+
+```{r, warning=FALSE}
+
+
+ENAHO1_2017V <- read_sav("D:/Practica profesional 1/Desarrollo del proyecto/ENAHO/ENAHO2017.sav")
+
+
+
+
+
+ENAHO1_2017V = ENAHO1_2017V %>% clean_names()
+
+ENAHO1_2017V =ENAHO1_2017V %>% mutate(
+    quintilIngreso = case_when(
+      q_ipcn == 1 ~ "Q1",
+      q_ipcn == 2 ~ "Q2",
+      q_ipcn == 3 ~ "Q3",
+      q_ipcn == 4 ~ "Q4",
+      q_ipcn == 5 ~ "Q5",
+      is.na(q_ipcn) ~ "Ignorado"
+    ))
+
+
+viviendas2017= ENAHO1_2017V %>% 
+  filter(linea==1 & hogar==1)
+
+
+TenenciaTIC2017= viviendas2017 %>% 
+  mutate(
+    con_fax=ifelse(v18h== 7,1,0),
+    con_televisor=if_else(v18l== 7 | v18m== 1,1,0),
+    con_tel_celular=if_else(v18a== 1,1,0),
+    con_tel_residencial=if_else(v18b== 3,1,0),
+    con_radio=if_else(v18i==1,1,0),
+    con_computadora=if_else(v18f==3 | v18g== 5,1,0),
+    con_servi_telpaga = if_else(v18o==3 | v18p== 5 | v18r== 7,1,0),
+    con_servi_internet = if_else(v19==1,1,0),
+    con_telcel_pero_sin_TelRes = if_else(v18a == 1 & v18b == 4,1,0),
+    con_telres_Pero_Sin_TelCel = ifelse(v18a == 2 & v18b == 3,1, 0),
+    con_telres_Y_Con_TelCel = ifelse(v18a == 1 & v18b == 3,1, 0),
+  ) %>% mutate(Region=case_when(
+  region == 1 ~ "central",
+  region == 2 ~ "chorotega",
+  region == 3 ~ "pacífico central",
+  region == 4 ~ "brunca",
+  region == 5 ~ "huetar atlántica",
+  region == 6 ~ "huetar norte"
+  )) %>% mutate(Zona=case_when(
+    zona==1 ~ "urbano",
+    zona==2 ~ "rural"
+  ),
+  anio=rep(2017,1)
+  ) %>% 
+  pivot_longer(
+    cols = c(
+      con_fax,
+      con_televisor,
+      con_tel_celular,
+      con_tel_residencial,
+      con_radio,
+      con_computadora,
+      con_servi_telpaga,
+      con_servi_internet,
+      con_telcel_pero_sin_TelRes,
+      con_telres_Pero_Sin_TelCel,
+      con_telres_Y_Con_TelCel
+    ),
+    names_to = "tenencia_tic",
+    values_to = "tiene_tic"
+  )  %>%
+  group_by(anio,Zona,Region,quintilIngreso, tenencia_tic) %>%
+  summarise(
+    viviendas = sum(if_else(tiene_tic == 1, factor, 0), na.rm = TRUE)
+  )
+
+
+
+
+
+
+```
+
+
+
+
+```{r}
+TotalesViviendas2017 <- viviendas2017 %>%
+  mutate(
+    Region = case_when(
+      region == 1 ~ "central",
+      region == 2 ~ "chorotega",
+      region == 3 ~ "pacífico central",
+      region == 4 ~ "brunca",
+      region == 5 ~ "huetar atlántica",
+      region == 6 ~ "huetar norte"
+    ),
+    Zona = case_when(
+      zona == 1 ~ "urbano",
+      zona == 2 ~ "rural"
+    ),
+    anio = 2017
+  ) %>%
+  group_by(anio, Zona, Region, quintilIngreso) %>%
+  summarise(
+    total_viviendas = sum(factor, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+rm(ENAHO1_2017V)
+rm(viviendas2017)
+```
+
+
+
+
+
+```{r, warning=FALSE}
+
+
+ENAHO1_2018V <- read_sav("D:/Practica profesional 1/Desarrollo del proyecto/ENAHO/ENAHO2018.sav")
+
+
+
+ENAHO1_2018V = ENAHO1_2018V %>% clean_names()
+
+ENAHO1_2018V =ENAHO1_2018V %>% mutate(
+    quintilIngreso = case_when(
+      q_ipcn == 1 ~ "Q1",
+      q_ipcn == 2 ~ "Q2",
+      q_ipcn == 3 ~ "Q3",
+      q_ipcn == 4 ~ "Q4",
+      q_ipcn == 5 ~ "Q5",
+      is.na(q_ipcn) ~ "Ignorado"
+    ))
+
+
+viviendas2018= ENAHO1_2018V %>% 
+  filter(linea==1 & hogar==1)
+
+
+TenenciaTIC2018= viviendas2018 %>% 
+  mutate(
+    con_fax=ifelse(v18h== 7,1,0),
+    con_televisor=if_else(v18l== 7 | v18m== 1,1,0),
+    con_tel_celular=if_else(v18a== 1,1,0),
+    con_tel_residencial=if_else(v18b== 3,1,0),
+    con_radio=if_else(v18i==1,1,0),
+    con_computadora=if_else(v18f==3 | v18g== 5,1,0),
+    con_servi_telpaga = if_else(v18o==3 | v18p== 5 | v18r==7 | v18s==1 ,1,0),
+    con_servi_internet = if_else(v19==1,1,0),
+    con_telcel_pero_sin_TelRes = if_else(v18a == 1 & v18b == 4,1,0),
+    con_telres_Pero_Sin_TelCel = ifelse(v18a == 2 & v18b == 3,1, 0),
+    con_telres_Y_Con_TelCel = ifelse(v18a == 1 & v18b == 3,1, 0),
+  ) %>% mutate(Region=case_when(
+  region == 1 ~ "central",
+  region == 2 ~ "chorotega",
+  region == 3 ~ "pacífico central",
+  region == 4 ~ "brunca",
+  region == 5 ~ "huetar atlántica",
+  region == 6 ~ "huetar norte"
+  )) %>% mutate(Zona=case_when(
+    zona==1 ~ "urbano",
+    zona==2 ~ "rural"
+  ),
+  anio=rep(2018,1)
+  ) %>% 
+  pivot_longer(
+    cols = c(
+      con_fax,
+      con_televisor,
+      con_tel_celular,
+      con_tel_residencial,
+      con_radio,
+      con_computadora,
+      con_servi_telpaga,
+      con_servi_internet,
+      con_telcel_pero_sin_TelRes,
+      con_telres_Pero_Sin_TelCel,
+      con_telres_Y_Con_TelCel
+    ),
+    names_to = "tenencia_tic",
+    values_to = "tiene_tic"
+  )  %>%
+  group_by(anio,Zona,Region,quintilIngreso, tenencia_tic) %>%
+  summarise(
+    viviendas = sum(if_else(tiene_tic == 1, factor, 0), na.rm = TRUE)
+  )
+
+
+```
+
+
+
+```{r}
+TotalesViviendas2018 <- viviendas2018 %>%
+  mutate(
+    Region = case_when(
+      region == 1 ~ "central",
+      region == 2 ~ "chorotega",
+      region == 3 ~ "pacífico central",
+      region == 4 ~ "brunca",
+      region == 5 ~ "huetar atlántica",
+      region == 6 ~ "huetar norte"
+    ),
+    Zona = case_when(
+      zona == 1 ~ "urbano",
+      zona == 2 ~ "rural"
+    ),
+    anio = 2018
+  ) %>%
+  group_by(anio, Zona, Region, quintilIngreso) %>%
+  summarise(
+    total_viviendas = sum(factor, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+rm(ENAHO1_2018V)
+rm(viviendas2018)
+```
+
+
+
+
+
+
+
+
+
+```{r, warning=FALSE}
+ENAHO1_2019V <- read_sav("D:/Practica profesional 1/Desarrollo del proyecto/ENAHO/ENAHO2019.sav")
+
+
+
+
+ENAHO1_2019V = ENAHO1_2019V %>% clean_names()
+
+
+ENAHO1_2019V =ENAHO1_2019V %>% mutate(
+    quintilIngreso = case_when(
+      q_ipcn == 1 ~ "Q1",
+      q_ipcn == 2 ~ "Q2",
+      q_ipcn == 3 ~ "Q3",
+      q_ipcn == 4 ~ "Q4",
+      q_ipcn == 5 ~ "Q5",
+      is.na(q_ipcn) ~ "Ignorado"
+    ))
+
+
+viviendas2019= ENAHO1_2019V %>% 
+  filter(linea==1 & hogar==1)
+
+
+TenenciaTIC2019= viviendas2019 %>% 
+  mutate(
+    con_fax=ifelse(v18h== 7,1,0),
+    con_televisor=if_else(v18l== 7 | v18m== 1,1,0),
+    con_tel_celular=if_else(v18a== 1,1,0),
+    con_tel_residencial=if_else(v18b== 3,1,0),
+    con_radio=if_else(v18i==1,1,0),
+    con_computadora=if_else(v18f==3 | v18g== 5,1,0),
+      con_servi_telpaga = if_else(v18o==3 | v18p== 5 | v18r==7 | v18s==1 ,1,0),
+    con_servi_internet = if_else(v19==1,1,0),
+    con_telcel_pero_sin_TelRes = if_else(v18a == 1 & v18b == 4,1,0),
+    con_telres_Pero_Sin_TelCel = ifelse(v18a == 2 & v18b == 3,1, 0),
+    con_telres_Y_Con_TelCel = ifelse(v18a == 1 & v18b == 3,1, 0),
+  ) %>% mutate(Region=case_when(
+  region == 1 ~ "central",
+  region == 2 ~ "chorotega",
+  region == 3 ~ "pacífico central",
+  region == 4 ~ "brunca",
+  region == 5 ~ "huetar atlántica",
+  region == 6 ~ "huetar norte"
+  )) %>% mutate(Zona=case_when(
+    zona==1 ~ "urbano",
+    zona==2 ~ "rural"
+  ),
+  anio=rep(2019,1)
+  ) %>% 
+  pivot_longer(
+    cols = c(
+      con_fax,
+      con_televisor,
+      con_tel_celular,
+      con_tel_residencial,
+      con_radio,
+      con_computadora,
+      con_servi_telpaga,
+      con_servi_internet,
+      con_telcel_pero_sin_TelRes,
+      con_telres_Pero_Sin_TelCel,
+      con_telres_Y_Con_TelCel
+    ),
+    names_to = "tenencia_tic",
+    values_to = "tiene_tic"
+  )  %>%
+  group_by(anio,Zona,Region,quintilIngreso, tenencia_tic) %>%
+  summarise(
+    viviendas = sum(if_else(tiene_tic == 1, factor, 0), na.rm = TRUE)
+  )
+
+
+
+```
+
+
+
+```{r}
+TotalesViviendas2019 <- viviendas2019 %>%
+  mutate(
+    Region = case_when(
+      region == 1 ~ "central",
+      region == 2 ~ "chorotega",
+      region == 3 ~ "pacífico central",
+      region == 4 ~ "brunca",
+      region == 5 ~ "huetar atlántica",
+      region == 6 ~ "huetar norte"
+    ),
+    Zona = case_when(
+      zona == 1 ~ "urbano",
+      zona == 2 ~ "rural"
+    ),
+    anio = 2019
+  ) %>%
+  group_by(anio, Zona, Region, quintilIngreso) %>%
+  summarise(
+    total_viviendas = sum(factor, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+rm(viviendas2019)
+rm(ENAHO1_2019V)
+```
+
+
+
+
+
+
+```{r, warning=FALSE}
+ENAHO1_2020V <- read_sav("D:/Practica profesional 1/Desarrollo del proyecto/ENAHO/ENAHO2020.sav")
+
+
+
+
+
+
+ENAHO1_2020V = ENAHO1_2020V %>% clean_names()
+
+
+ENAHO1_2020V =ENAHO1_2020V %>% mutate(
+    quintilIngreso = case_when(
+      q_ipcn == 1 ~ "Q1",
+      q_ipcn == 2 ~ "Q2",
+      q_ipcn == 3 ~ "Q3",
+      q_ipcn == 4 ~ "Q4",
+      q_ipcn == 5 ~ "Q5",
+      is.na(q_ipcn) ~ "Ignorado"
+    ))
+
+
+viviendas2020= ENAHO1_2020V %>% 
+  filter(linea==1 & hogar==1)
+
+
+TenenciaTIC2020= viviendas2020 %>% 
+  mutate(
+    con_fax=ifelse(v18h== 7,1,0),
+    con_televisor=if_else(v18l== 7 | v18m== 1,1,0),
+    con_tel_celular=if_else(v18a== 1,1,0),
+    con_tel_residencial=if_else(v18b== 3,1,0),
+    con_radio=if_else(v18i==1,1,0),
+    con_computadora=if_else(v18f==3 | v18g== 5,1,0),
+     con_servi_telpaga = if_else(v18o==3 | v18p== 5 | v18r==7 | v18s==1 ,1,0),
+    con_servi_internet = if_else(v19==1,1,0),
+    con_telcel_pero_sin_TelRes = if_else(v18a == 1 & v18b == 4,1,0),
+    con_telres_Pero_Sin_TelCel = ifelse(v18a == 2 & v18b == 3,1, 0),
+    con_telres_Y_Con_TelCel = ifelse(v18a == 1 & v18b == 3,1, 0),
+  ) %>% mutate(Region=case_when(
+  region == 1 ~ "central",
+  region == 2 ~ "chorotega",
+  region == 3 ~ "pacífico central",
+  region == 4 ~ "brunca",
+  region == 5 ~ "huetar atlántica",
+  region == 6 ~ "huetar norte"
+  )) %>% mutate(Zona=case_when(
+    zona==1 ~ "urbano",
+    zona==2 ~ "rural"
+  ),
+  anio=rep(2020,1)
+  ) %>% 
+  pivot_longer(
+    cols = c(
+      con_fax,
+      con_televisor,
+      con_tel_celular,
+      con_tel_residencial,
+      con_radio,
+      con_computadora,
+      con_servi_telpaga,
+      con_servi_internet,
+      con_telcel_pero_sin_TelRes,
+      con_telres_Pero_Sin_TelCel,
+      con_telres_Y_Con_TelCel
+    ),
+    names_to = "tenencia_tic",
+    values_to = "tiene_tic"
+  )  %>%
+  group_by(anio,Zona,Region,quintilIngreso, tenencia_tic) %>%
+  summarise(
+    viviendas = sum(if_else(tiene_tic == 1, factor, 0), na.rm = TRUE)
+  )
+
+
+```
+
+
+
+```{r}
+TotalesViviendas2020 <- viviendas2020 %>%
+  mutate(
+    Region = case_when(
+      region == 1 ~ "central",
+      region == 2 ~ "chorotega",
+      region == 3 ~ "pacífico central",
+      region == 4 ~ "brunca",
+      region == 5 ~ "huetar atlántica",
+      region == 6 ~ "huetar norte"
+    ),
+    Zona = case_when(
+      zona == 1 ~ "urbano",
+      zona == 2 ~ "rural"
+    ),
+    anio = 2020
+  ) %>%
+  group_by(anio, Zona, Region, quintilIngreso) %>%
+  summarise(
+    total_viviendas = sum(factor, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+rm(viviendas2020)
+rm(ENAHO1_2020V)
+```
+
+
+
+
+
+
+
+```{r, warning=FALSE}
+ENAHO1_2021V <- read_sav("D:/Practica profesional 1/Desarrollo del proyecto/ENAHO/ENAHO2021.sav")
+
+
+
+
+
+
+ENAHO1_2021V = ENAHO1_2021V %>% clean_names()
+
+ENAHO1_2021V =ENAHO1_2021V %>% mutate(
+    quintilIngreso = case_when(
+      q_ipcn == 1 ~ "Q1",
+      q_ipcn == 2 ~ "Q2",
+      q_ipcn == 3 ~ "Q3",
+      q_ipcn == 4 ~ "Q4",
+      q_ipcn == 5 ~ "Q5",
+      is.na(q_ipcn) ~ "Ignorado"
+    ))
+
+
+viviendas2021= ENAHO1_2021V %>% 
+  filter(linea==1 & hogar==1)
+
+
+TenenciaTIC2021= viviendas2021 %>% 
+  mutate(
+    con_fax=ifelse(v18h== 7,1,0),
+    con_televisor=if_else(v18l== 7 | v18m== 1,1,0),
+    con_tel_celular=if_else(v18a== 1,1,0),
+    con_tel_residencial=if_else(v18b== 3,1,0),
+    con_radio=if_else(v18i==1,1,0),
+    con_computadora=if_else(v18f==3 | v18g== 5,1,0),
+      con_servi_telpaga = if_else(v18o==3 | v18p== 5 | v18r==7 | v18s==1 ,1,0),
+    con_servi_internet = if_else(v19==1,1,0),
+    con_telcel_pero_sin_TelRes = if_else(v18a == 1 & v18b == 4,1,0),
+    con_telres_Pero_Sin_TelCel = ifelse(v18a == 2 & v18b == 3,1, 0),
+    con_telres_Y_Con_TelCel = ifelse(v18a == 1 & v18b == 3,1, 0),
+  ) %>% mutate(Region=case_when(
+  region == 1 ~ "central",
+  region == 2 ~ "chorotega",
+  region == 3 ~ "pacífico central",
+  region == 4 ~ "brunca",
+  region == 5 ~ "huetar atlántica",
+  region == 6 ~ "huetar norte"
+  )) %>% mutate(Zona=case_when(
+    zona==1 ~ "urbano",
+    zona==2 ~ "rural"
+  ),
+  anio=rep(2021,1)
+  ) %>% 
+  pivot_longer(
+    cols = c(
+      con_fax,
+      con_televisor,
+      con_tel_celular,
+      con_tel_residencial,
+      con_radio,
+      con_computadora,
+      con_servi_telpaga,
+      con_servi_internet,
+      con_telcel_pero_sin_TelRes,
+      con_telres_Pero_Sin_TelCel,
+      con_telres_Y_Con_TelCel
+    ),
+    names_to = "tenencia_tic",
+    values_to = "tiene_tic"
+  )  %>%
+  group_by(anio,Zona,Region,quintilIngreso, tenencia_tic) %>%
+  summarise(
+    viviendas = sum(if_else(tiene_tic == 1, factor, 0), na.rm = TRUE)
+  )
+
+
+```
+
+
+
+```{r}
+TotalesViviendas2021 <- viviendas2021 %>%
+  mutate(
+    Region = case_when(
+      region == 1 ~ "central",
+      region == 2 ~ "chorotega",
+      region == 3 ~ "pacífico central",
+      region == 4 ~ "brunca",
+      region == 5 ~ "huetar atlántica",
+      region == 6 ~ "huetar norte"
+    ),
+    Zona = case_when(
+      zona == 1 ~ "urbano",
+      zona == 2 ~ "rural"
+    ),
+    anio = 2021
+  ) %>%
+  group_by(anio, Zona, Region, quintilIngreso) %>%
+  summarise(
+    total_viviendas = sum(factor, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+rm(viviendas2021)
+rm(ENAHO1_2021V)
+```
+
+
+
+
+```{r, warning=FALSE}
+ENAHO1_2022V <- read_sav("D:/Practica profesional 1/Desarrollo del proyecto/ENAHO/ENAHO2022.sav")
+
+
+
+
+#V18A=Tel.cel, V18B=Tel.res,V18F=Compu.port,V18G=Compu.Escritorio, V18H=Fax,V18L=tv.plasma,V18M=tv.conv, V18O=tv.paga, V19=Internet, V18I=Radio
+
+ENAHO1_2022V = ENAHO1_2022V %>% clean_names()
+#ENAHO_2022 = ENAHO_2022 %>% clean_names()
+
+ENAHO1_2022V =ENAHO1_2022V %>% mutate(
+    quintilIngreso = case_when(
+      q_ipcn == 1 ~ "Q1",
+      q_ipcn == 2 ~ "Q2",
+      q_ipcn == 3 ~ "Q3",
+      q_ipcn == 4 ~ "Q4",
+      q_ipcn == 5 ~ "Q5",
+      is.na(q_ipcn) ~ "Ignorado"
+    ))
+
+
+viviendas2022= ENAHO1_2022V %>% 
+  filter(linea==1 & hogar==1)
+
+
+TenenciaTIC2022= viviendas2022 %>% 
+  mutate(
+    con_fax=ifelse(v18h== 7,1,0),
+    con_televisor=if_else(v18l== 7 | v18m== 1,1,0),
+    con_tel_celular=if_else(v18a== 1,1,0),
+    con_tel_residencial=if_else(v18b== 3,1,0),
+    con_radio=if_else(v18i==1,1,0),
+    con_computadora=if_else(v18f==3 | v18g== 5,1,0),
+     con_servi_telpaga = if_else(v18o==3 | v18p== 5 | v18r==7 | v18s==1 ,1,0),
+    con_servi_internet = if_else(v19==1,1,0),
+    con_telcel_pero_sin_TelRes = if_else(v18a == 1 & v18b == 4,1,0),
+    con_telres_Pero_Sin_TelCel = ifelse(v18a == 2 & v18b == 3,1, 0),
+    con_telres_Y_Con_TelCel = ifelse(v18a == 1 & v18b == 3,1, 0),
+  ) %>% mutate(Region=case_when(
+  region == 1 ~ "central",
+  region == 2 ~ "chorotega",
+  region == 3 ~ "pacífico central",
+  region == 4 ~ "brunca",
+  region == 5 ~ "huetar atlántica",
+  region == 6 ~ "huetar norte"
+  )) %>% mutate(Zona=case_when(
+    zona==1 ~ "urbano",
+    zona==2 ~ "rural"
+  ),
+  anio=rep(2022,1)
+  ) %>% 
+  pivot_longer(
+    cols = c(
+      con_fax,
+      con_televisor,
+      con_tel_celular,
+      con_tel_residencial,
+      con_radio,
+      con_computadora,
+      con_servi_telpaga,
+      con_servi_internet,
+      con_telcel_pero_sin_TelRes,
+      con_telres_Pero_Sin_TelCel,
+      con_telres_Y_Con_TelCel
+    ),
+    names_to = "tenencia_tic",
+    values_to = "tiene_tic"
+  )  %>%
+  group_by(anio,Zona,Region,quintilIngreso, tenencia_tic) %>%
+  summarise(
+    viviendas = sum(if_else(tiene_tic == 1, factor, 0), na.rm = TRUE)
+  )
+
+
+```
+
+
+```{r}
+TotalesViviendas2022 <- viviendas2022 %>%
+  mutate(
+    Region = case_when(
+      region == 1 ~ "central",
+      region == 2 ~ "chorotega",
+      region == 3 ~ "pacífico central",
+      region == 4 ~ "brunca",
+      region == 5 ~ "huetar atlántica",
+      region == 6 ~ "huetar norte"
+    ),
+    Zona = case_when(
+      zona == 1 ~ "urbano",
+      zona == 2 ~ "rural"
+    ),
+    anio = 2022
+  ) %>%
+  group_by(anio, Zona, Region, quintilIngreso) %>%
+  summarise(
+    total_viviendas = sum(factor, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+rm(viviendas2022)
+rm(ENAHO1_2022V)
+```
+
+
+
+
+
+```{r, warning=FALSE}
+ENAHO1_2023V <- read_sav("D:/Practica profesional 1/Desarrollo del proyecto/ENAHO/ENAHO2023.sav")
+
+
+
+
+
+ENAHO1_2023V = ENAHO1_2023V %>% clean_names()
+#ENAHO_2023 = ENAHO_2023 %>% clean_names()
+
+ENAHO1_2023V =ENAHO1_2023V %>% mutate(
+    quintilIngreso = case_when(
+      q_ipcn == 1 ~ "Q1",
+      q_ipcn == 2 ~ "Q2",
+      q_ipcn == 3 ~ "Q3",
+      q_ipcn == 4 ~ "Q4",
+      q_ipcn == 5 ~ "Q5",
+      is.na(q_ipcn) ~ "Ignorado"
+    ))
+
+
+viviendas2023= ENAHO1_2023V %>% 
+  filter(linea==1 & hogar==1)
+
+
+TenenciaTIC2023= viviendas2023 %>% 
+  mutate(
+    con_fax=ifelse(v18h== 7,1,0),
+    con_televisor=if_else(v18l== 7 | v18m== 1,1,0),
+    con_tel_celular=if_else(v18a== 1,1,0),
+    con_tel_residencial=if_else(v18b== 3,1,0),
+    con_radio=if_else(v18i==1,1,0),
+    con_computadora=if_else(v18f==3 | v18g== 5,1,0),
+    con_servi_telpaga = if_else(v22==1 ,1,0),
+    con_servi_internet = if_else(v19==1,1,0),
+    con_telcel_pero_sin_TelRes = if_else(v18a == 1 & v18b == 4,1,0),
+    con_telres_Pero_Sin_TelCel = ifelse(v18a == 2 & v18b == 3,1, 0),
+    con_telres_Y_Con_TelCel = ifelse(v18a == 1 & v18b == 3,1, 0),
+  ) %>% mutate(Region=case_when(
+  region == 1 ~ "central",
+  region == 2 ~ "chorotega",
+  region == 3 ~ "pacífico central",
+  region == 4 ~ "brunca",
+  region == 5 ~ "huetar atlántica",
+  region == 6 ~ "huetar norte"
+  )) %>% mutate(Zona=case_when(
+    zona==1 ~ "urbano",
+    zona==2 ~ "rural"
+  ),
+  anio=rep(2023,1)
+  ) %>% 
+  pivot_longer(
+    cols = c(
+      con_fax,
+      con_televisor,
+      con_tel_celular,
+      con_tel_residencial,
+      con_radio,
+      con_computadora,
+      con_servi_telpaga,
+      con_servi_internet,
+      con_telcel_pero_sin_TelRes,
+      con_telres_Pero_Sin_TelCel,
+      con_telres_Y_Con_TelCel
+    ),
+    names_to = "tenencia_tic",
+    values_to = "tiene_tic"
+  )  %>%
+  group_by(anio,Zona,Region,quintilIngreso, tenencia_tic) %>%
+  summarise(
+    viviendas = sum(if_else(tiene_tic == 1, factor, 0), na.rm = TRUE)
+  )
+
+
+```
+
+
+
+
+```{r}
+TotalesViviendas2023 <- viviendas2023 %>%
+  mutate(
+    Region = case_when(
+      region == 1 ~ "central",
+      region == 2 ~ "chorotega",
+      region == 3 ~ "pacífico central",
+      region == 4 ~ "brunca",
+      region == 5 ~ "huetar atlántica",
+      region == 6 ~ "huetar norte"
+    ),
+    Zona = case_when(
+      zona == 1 ~ "urbano",
+      zona == 2 ~ "rural"
+    ),
+    anio = 2023
+  ) %>%
+  group_by(anio, Zona, Region, quintilIngreso) %>%
+  summarise(
+    total_viviendas = sum(factor, na.rm = TRUE),
+    .groups = "drop"
+  )
+rm(viviendas2023)
+rm(ENAHO1_2023V)
+```
+
+
+
+
+
+
+
+
+```{r, warning=FALSE}
+ENAHO1_2024V <- read_sav("D:/Practica profesional 1/Desarrollo del proyecto/ENAHO/ENAHO2024.sav")
+
+
+
+
+#V18A=Tel.cel, V18B=Tel.res,V18F=Compu.port,V18G=Compu.Escritorio, V18H=Fax,V18L=tv.plasma,V18M=tv.conv, V18O=tv.paga, V19=Internet, V18I=Radio
+
+ENAHO1_2024V = ENAHO1_2024V %>% clean_names()
+#ENAHO_2024 = ENAHO_2024 %>% clean_names()
+
+ENAHO1_2024V =ENAHO1_2024V %>% mutate(
+    quintilIngreso = case_when(
+      q_ipcn == 1 ~ "Q1",
+      q_ipcn == 2 ~ "Q2",
+      q_ipcn == 3 ~ "Q3",
+      q_ipcn == 4 ~ "Q4",
+      q_ipcn == 5 ~ "Q5",
+      is.na(q_ipcn) ~ "Ignorado"
+    ))
+
+
+viviendas2024= ENAHO1_2024V %>% 
+  filter(linea==1 & hogar==1)
+
+
+TenenciaTIC2024= viviendas2024 %>% 
+  mutate(
+    con_fax=ifelse(v18h== 7,1,0),
+    con_televisor=if_else(v18l== 7 | v18m== 1,1,0),
+    con_tel_celular=if_else(v18a== 1,1,0),
+    con_tel_residencial=if_else(v18b== 3,1,0),
+    con_radio=if_else(v18i==1,1,0),
+    con_computadora=if_else(v18f==3 | v18g== 5,1,0),
+    con_servi_telpaga = if_else(v22==1 ,1,0),
+    con_servi_internet = if_else(v19==1,1,0),
+    con_telcel_pero_sin_TelRes = if_else(v18a == 1 & v18b == 4,1,0),
+    con_telres_Pero_Sin_TelCel = ifelse(v18a == 2 & v18b == 3,1, 0),
+    con_telres_Y_Con_TelCel = ifelse(v18a == 1 & v18b == 3,1, 0),
+  ) %>% mutate(Region=case_when(
+  region == 1 ~ "central",
+  region == 2 ~ "chorotega",
+  region == 3 ~ "pacífico central",
+  region == 4 ~ "brunca",
+  region == 5 ~ "huetar atlántica",
+  region == 6 ~ "huetar norte"
+  )) %>% mutate(Zona=case_when(
+    zona==1 ~ "urbano",
+    zona==2 ~ "rural"
+  ),
+  anio=rep(2024,1)
+  ) %>% 
+  pivot_longer(
+    cols = c(
+      con_fax,
+      con_televisor,
+      con_tel_celular,
+      con_tel_residencial,
+      con_radio,
+      con_computadora,
+      con_servi_telpaga,
+      con_servi_internet,
+      con_telcel_pero_sin_TelRes,
+      con_telres_Pero_Sin_TelCel,
+      con_telres_Y_Con_TelCel
+    ),
+    names_to = "tenencia_tic",
+    values_to = "tiene_tic"
+  )  %>%
+  group_by(anio,Zona,Region,quintilIngreso, tenencia_tic) %>%
+  summarise(
+    viviendas = sum(if_else(tiene_tic == 1, factor, 0), na.rm = TRUE)
+  )
+
+```
+
+
+```{r}
+TotalesViviendas2024 <- viviendas2024 %>%
+  mutate(
+    Region = case_when(
+      region == 1 ~ "central",
+      region == 2 ~ "chorotega",
+      region == 3 ~ "pacífico central",
+      region == 4 ~ "brunca",
+      region == 5 ~ "huetar atlántica",
+      region == 6 ~ "huetar norte"
+    ),
+    Zona = case_when(
+      zona == 1 ~ "urbano",
+      zona == 2 ~ "rural"
+    ),
+    anio = 2024
+  ) %>%
+  group_by(anio, Zona, Region, quintilIngreso) %>%
+  summarise(
+    total_viviendas = sum(factor, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+
+rm(viviendas2024)
+rm(ENAHO1_2024V)
+```
+
+
+
+```{r, warning=FALSE}
+ENAHO1_2025V <- read_sav("D:/Practica profesional 1/Desarrollo del proyecto/ENAHO/ENAHO2025.sav")
+
+
+
+
+#V18A=Tel.cel, V18B=Tel.res,V18F=Compu.port,V18G=Compu.Escritorio, V18H=Fax,V18L=tv.plasma,V18M=tv.conv, V18O=tv.paga, V19=Internet, V18I=Radio
+
+ENAHO1_2025V = ENAHO1_2025V %>% clean_names()
+#ENAHO_2025 = ENAHO_2025 %>% clean_names()
+
+ENAHO1_2025V =ENAHO1_2025V %>% mutate(
+    quintilIngreso = case_when(
+      q_ipcn == 1 ~ "Q1",
+      q_ipcn == 2 ~ "Q2",
+      q_ipcn == 3 ~ "Q3",
+      q_ipcn == 4 ~ "Q4",
+      q_ipcn == 5 ~ "Q5",
+      is.na(q_ipcn) ~ "Ignorado"
+    ))
+
+
+viviendas2025= ENAHO1_2025V %>% 
+  filter(linea==1 & hogar==1)
+
+
+TenenciaTIC2025= viviendas2025 %>% 
+  mutate(
+    con_fax=ifelse(v18h== 7,1,0),
+    con_televisor=if_else(v18l== 7 | v18m== 1,1,0),
+    con_tel_celular=if_else(v18a== 1,1,0),
+    con_tel_residencial=if_else(v18b== 3,1,0),
+    con_radio=if_else(v18i==1,1,0),
+    con_computadora=if_else(v18f==3 | v18g== 5,1,0),
+    con_servi_telpaga = if_else(v22==1 ,1,0),
+    con_servi_internet = if_else(v19==1,1,0),
+    con_telcel_pero_sin_TelRes = if_else(v18a == 1 & v18b == 4,1,0),
+    con_telres_Pero_Sin_TelCel = ifelse(v18a == 2 & v18b == 3,1, 0),
+    con_telres_Y_Con_TelCel = ifelse(v18a == 1 & v18b == 3,1, 0),
+  ) %>% mutate(Region=case_when(
+  region == 1 ~ "central",
+  region == 2 ~ "chorotega",
+  region == 3 ~ "pacífico central",
+  region == 4 ~ "brunca",
+  region == 5 ~ "huetar atlántica",
+  region == 6 ~ "huetar norte"
+  )) %>% mutate(Zona=case_when(
+    zona==1 ~ "urbano",
+    zona==2 ~ "rural"
+  ),
+  anio=rep(2025,1)
+  ) %>% 
+  pivot_longer(
+    cols = c(
+      con_fax,
+      con_televisor,
+      con_tel_celular,
+      con_tel_residencial,
+      con_radio,
+      con_computadora,
+      con_servi_telpaga,
+      con_servi_internet,
+      con_telcel_pero_sin_TelRes,
+      con_telres_Pero_Sin_TelCel,
+      con_telres_Y_Con_TelCel
+    ),
+    names_to = "tenencia_tic",
+    values_to = "tiene_tic"
+  )  %>%
+  group_by(anio,Zona, tenencia_tic) %>%
+  summarise(
+    viviendas = sum(if_else(tiene_tic == 1, factor, 0), na.rm = TRUE)
+  )
+
+
+```
+
+
+```{r}
+TotalesViviendas2025 <- viviendas2025 %>%
+  mutate(
+    Region = case_when(
+      region == 1 ~ "central",
+      region == 2 ~ "chorotega",
+      region == 3 ~ "pacífico central",
+      region == 4 ~ "brunca",
+      region == 5 ~ "huetar atlántica",
+      region == 6 ~ "huetar norte"
+    ),
+    Zona = case_when(
+      zona == 1 ~ "urbano",
+      zona == 2 ~ "rural"
+    ),
+    anio = 2025
+  ) %>%
+  group_by(anio, Zona, Region, quintilIngreso) %>%
+  summarise(
+    total_viviendas = sum(factor, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+
+rm(viviendas2025)
+rm(ENAHO1_2025V)
+```
+
+
+
+
+```{r}
+Cuadro1= bind_rows(
+  TenenciaTIC2010,
+  TenenciaTIC2011,
+  TenenciaTIC2012,
+  TenenciaTIC2013,
+  TenenciaTIC2014,
+  TenenciaTIC2015,
+  TenenciaTIC2016,
+  TenenciaTIC2017,
+  TenenciaTIC2018,
+  TenenciaTIC2019,
+  TenenciaTIC2020,
+  TenenciaTIC2021,
+  TenenciaTIC2022,
+  TenenciaTIC2023,
+  TenenciaTIC2024,
+  TenenciaTIC2025
+)
+
+
+```
+
+
+```{r}
+TotalesCuadro1=bind_rows(
+  TotalesViviendas2010,
+  TotalesViviendas2011,
+  TotalesViviendas2012,
+  TotalesViviendas2013,
+  TotalesViviendas2014,
+  TotalesViviendas2015,
+  TotalesViviendas2016,
+  TotalesViviendas2017,
+  TotalesViviendas2018,
+  TotalesViviendas2019,
+  TotalesViviendas2020,
+  TotalesViviendas2021,
+  TotalesViviendas2022,
+  TotalesViviendas2023,
+  TotalesViviendas2024,
+  TotalesViviendas2025
+)
+```
+
+
+
+
+```{r}
+Cuadro1por <- Cuadro1 %>%
+  full_join(
+    TotalesCuadro1,
+    by = c("anio", "Zona", "Region", "quintilIngreso")
+  ) %>%
+  mutate(
+    porcentaje = viviendas / total_viviendas * 100
+  ) %>% 
+  select(año=anio,zona=Zona,region=Region,quintil_ingreso=quintilIngreso,tenencia_tic,viviendas,porcentaje)
+```
+
+
+
+```{r}
+rm(TenenciaTIC2010,
+   TenenciaTIC2011,
+   TenenciaTIC2012,
+   TenenciaTIC2013,
+   TenenciaTIC2014,
+   TenenciaTIC2015,
+   TenenciaTIC2016,
+   TenenciaTIC2017,
+   TenenciaTIC2018,
+   TenenciaTIC2019,
+   TenenciaTIC2020,
+   TenenciaTIC2021,
+   TenenciaTIC2022,
+   TenenciaTIC2023,
+   TenenciaTIC2024,
+   TenenciaTIC2025)
+
+
+rm(TotalesViviendas2010,
+   TotalesViviendas2011,
+   TotalesViviendas2012,
+   TotalesViviendas2013,
+   TotalesViviendas2014,
+   TotalesViviendas2015,
+   TotalesViviendas2016,
+   TotalesViviendas2017,
+   TotalesViviendas2018,
+   TotalesViviendas2019,
+   TotalesViviendas2020,
+   TotalesViviendas2021,
+   TotalesViviendas2022,
+   TotalesViviendas2023,
+   TotalesViviendas2024,
+   TotalesViviendas2025)
+
+
+```
+
+
+
+
+
+
+```{r}
+write_xlsx(list("Cuadro1"=Cuadro1,"Totales Nacionales"=TotalesCuadro1),"D:/Practica profesional 1/Desarrollo del proyecto/Cuadros Homologados/cuadroTIC.xlsx")
+```
+
+
+
+
+
+

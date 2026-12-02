@@ -1,0 +1,1487 @@
+---
+title: "Desarrollo cuadro de ingres"
+author: "Julian Marquez Chavarria-C34581"
+date: "2026-09-10"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+```{r}
+library(haven)
+library(dplyr)
+library(janitor)
+library(purrr)
+library(writexl)
+library(tidyr)
+```
+
+
+
+```{r}
+ENAHO_2010 <- read_sav("D:/Practica profesional 1/Desarrollo del proyecto/ENAHO/ENAHO2010.sav")
+```
+
+
+
+
+```{r}
+
+CuadroQuintil <- function(ruta, anio) {
+
+  # ============================================================
+  # 1. CARGAR Y LIMPIAR LA BASE
+  # ============================================================
+
+  datos <- read_sav(ruta) %>%
+    clean_names() %>%
+    mutate(
+
+      Region = case_when(
+        region == 1 ~ "central",
+        region == 2 ~ "chorotega",
+        region == 3 ~ "pacífico central",
+        region == 4 ~ "brunca",
+        region == 5 ~ "huetar atlántica",
+        region == 6 ~ "huetar norte",
+        TRUE ~ NA_character_
+      ),
+
+      Zona = case_when(
+        zona == 1 ~ "urbano",
+        zona == 2 ~ "rural",
+        TRUE ~ NA_character_
+      ),
+
+QuintilIngreso = case_when(
+  q_reg_ipcn == 1 ~ "Q1",
+  q_reg_ipcn == 2 ~ "Q2",
+  q_reg_ipcn == 3 ~ "Q3",
+  q_reg_ipcn == 4 ~ "Q4",
+  q_reg_ipcn == 5 ~ "Q5",
+  TRUE ~ NA_character_
+)   
+    )
+
+
+  # ============================================================
+  # 2. INDICADORES A NIVEL DE HOGAR
+  # ============================================================
+
+  variablesHog <- datos %>%
+
+    # Una observación por hogar
+    filter(
+      linea == 1,
+      !is.na(QuintilIngreso)
+    ) %>%
+
+    group_by(
+      Region,
+      QuintilIngreso
+    ) %>%
+
+    summarise(
+
+      total_hogares =
+        sum(
+          factor,
+          na.rm = TRUE
+        ),
+
+      total_personas =
+        sum(
+          tam_hog * factor,
+          na.rm = TRUE
+        ),
+
+      ingreso_total_ponderado =
+        sum(
+          ithn * factor,
+          na.rm = TRUE
+        ),
+
+      ingreso_percapita_ponderado =
+        sum(
+          ipcn * factor,
+          na.rm = TRUE
+        ),
+
+      hogares_JefaFem =
+        sum(
+          if_else(
+            a4 == 2,
+            factor,
+            0
+          ),
+          na.rm = TRUE
+        ),
+
+      .groups = "drop"
+    ) %>%
+
+    # Indicadores derivados
+    mutate(
+
+      miembros_por_hogar =
+        total_personas /
+        total_hogares,
+
+      ingreso_por_hogar =
+        ingreso_total_ponderado /
+        total_hogares,
+
+      ingresoPerCa_por_hogar =
+        ingreso_percapita_ponderado /
+        total_hogares,
+
+      Porcentaje_hogares_JefaturaFemenina =
+        hogares_JefaFem /
+        total_hogares * 100
+    ) %>%
+
+    # Distribución de hogares por nivel de pobreza dentro de cada Region
+    group_by(Region) %>%
+
+    mutate(
+
+     distribucion_porcentual_ingreso =
+    ingreso_total_ponderado /
+    sum(
+      ingreso_total_ponderado,
+      na.rm = TRUE
+    ) * 100
+
+  ) %>%
+
+    ungroup()
+
+
+  # ============================================================
+  # 3. INDICADORES A NIVEL DE PERSONA
+  # ============================================================
+
+  variablesPer <- datos %>%
+
+    filter(
+      !is.na(QuintilIngreso)
+    ) %>%
+
+    group_by(
+      Region,
+      QuintilIngreso
+    ) %>%
+
+    summarise(
+
+      # Fuerza de trabajo
+      fuerza_trabajo =
+        sum(
+          ifelse(
+            cond_act %in% c(1, 2),
+            factor,
+            0
+          ),
+          na.rm = TRUE
+        ),
+
+      # Ocupados
+      ocupados =
+        sum(
+          ifelse(
+            cond_act == 1,
+            factor,
+            0
+          ),
+          na.rm = TRUE
+        ),
+
+      # Fuera de la fuerza de trabajo
+      fueraFT =
+        sum(
+          ifelse(
+            cond_act == 3,
+            factor,
+            0
+          ),
+          na.rm = TRUE
+        ),
+
+      # Desempleados
+      desempleados =
+        sum(
+          ifelse(
+            cond_act == 2,
+            factor,
+            0
+          ),
+          na.rm = TRUE
+        ),
+
+      # Población 0-14
+      pob014 =
+        sum(
+          ifelse(
+            a5 >= 0 & a5 <= 14,
+            factor,
+            0
+          ),
+          na.rm = TRUE
+        ),
+
+      # Población 65+
+      pob65 =
+        sum(
+          ifelse(
+            a5 >= 65,
+            factor,
+            0
+          ),
+          na.rm = TRUE
+        ),
+
+      # Población 15-64
+      pob1564 =
+        sum(
+          ifelse(
+            a5 >= 15 & a5 <= 64,
+            factor,
+            0
+          ),
+          na.rm = TRUE
+        ),
+
+      # Población 15+
+      pob15 =
+        sum(
+          ifelse(
+            a5 >= 15,
+            factor,
+            0
+          ),
+          na.rm = TRUE
+        ),
+
+      # Escolaridad ponderada
+      escolaridad =
+        sum(
+          ifelse(
+            a5 >= 15 &
+              !is.na(escolari) &
+              escolari != 99,
+
+            escolari * factor,
+
+            0
+          ),
+          na.rm = TRUE
+        ),
+
+      # Denominador escolaridad
+      personas15_escolaridad_valida =
+        sum(
+          ifelse(
+            a5 >= 15 &
+              !is.na(escolari) &
+              escolari != 99,
+
+            factor,
+
+            0
+          ),
+          na.rm = TRUE
+        ),
+
+      # Horas semanales ponderadas
+      suma_horas_semanales =
+        sum(
+          case_when(
+
+            cond_act == 1 &
+              ocup_prest == 1 &
+              !is.na(hor_efe_pri) &
+              hor_efe_pri != 999
+              ~ hor_efe_pri * factor,
+
+            cond_act == 1 &
+              ocup_prest == 2 &
+              !is.na(hor_nor_pri) &
+              hor_nor_pri != 999
+              ~ hor_nor_pri * factor,
+
+            TRUE ~ 0
+          ),
+          na.rm = TRUE
+        ),
+
+      # Denominador de horas
+      denom_horas_semanales =
+        sum(
+          case_when(
+
+            cond_act == 1 &
+              ocup_prest == 1 &
+              !is.na(hor_efe_pri) &
+              hor_efe_pri != 999
+              ~ factor,
+
+            cond_act == 1 &
+              ocup_prest == 2 &
+              !is.na(hor_nor_pri) &
+              hor_nor_pri != 999
+              ~ factor,
+
+            TRUE ~ 0
+          ),
+          na.rm = TRUE
+        ),
+
+      .groups = "drop"
+    )
+
+
+  # ============================================================
+  # 4. UNIR HOGARES Y PERSONAS
+  # ============================================================
+
+  cuadro <- variablesHog %>%
+
+    full_join(
+      variablesPer,
+      by = c(
+        "Region",
+        "QuintilIngreso"
+      )
+    ) %>%
+
+    # ============================================================
+    # 5. INDICADORES FINALES
+    # ============================================================
+
+    mutate(
+
+      fuerza_trabajoHogar =
+        fuerza_trabajo /
+        total_hogares,
+
+      ocupados_Hogar =
+        ocupados /
+        total_hogares,
+
+      relacion_dependenciademo =
+        (pob014 + pob65) /
+        pob1564,
+
+      relacion_dependenciaecono =
+        (total_personas - fuerza_trabajo) /
+        fuerza_trabajo,
+
+      horassemocupaprin =
+        suma_horas_semanales /
+        denom_horas_semanales,
+
+      escolaridad_promedio15ómas =
+        escolaridad /
+        personas15_escolaridad_valida,
+
+      tasa_desempleo_abierto =
+        desempleados /
+        fuerza_trabajo * 100,
+
+      tasa_neta_participacion =
+        fuerza_trabajo /
+        pob15 * 100,
+
+      tasa_ocupacion =
+        ocupados /
+        pob15 * 100,
+
+      # IMPORTANTE:
+      # toma el año que le pasamos a la función
+      anio = .env$anio
+    ) %>%
+
+    # ============================================================
+    # 6. SELECCIONAR Y ORDENAR RESULTADO
+    # ============================================================
+
+    select(
+
+      año = anio,
+      Region = Region,
+      nivel_pobreza = QuintilIngreso,
+      total_hogares,
+      miembros_por_hogar,
+      fuerza_trabajoHogar,
+      ocupados_Hogar,
+      ingreso_por_hogar,
+      ingreso_percapita_hogar =
+        ingresoPerCa_por_hogar,
+      Porcentaje_hogares_JefaturaFemenina,
+      distribucion_porcentual_ingreso,
+      relacion_dependencia_demografica =
+        relacion_dependenciademo,
+
+      relacion_dependencia_economica =
+        relacion_dependenciaecono,
+
+      horas_semanales_ocupacion_principal =
+        horassemocupaprin,
+
+      escolaridad_promedio15ómas,
+
+      tasa_desempleo_abierto,
+
+      tasa_neta_participacion,
+
+    )
+
+  return(cuadro)
+}
+
+```
+
+
+
+
+
+
+
+
+
+
+```{r}
+Cuadro2025=CuadroQuintil("D:/Practica profesional 1/Desarrollo del proyecto/ENAHO/ENAHO2025.sav",2025)
+```
+
+
+
+```{r}
+CuadroFinal=bind_rows(
+  Cuadro2010,
+  Cuadro2011,
+  Cuadro2012,
+  Cuadro2013,
+  Cuadro2014,
+  Cuadro2015,
+  Cuadro2016,
+  Cuadro2017,
+  Cuadro2018,
+  Cuadro2019,
+  Cuadro2020,
+  Cuadro2021,
+  Cuadro2022,
+  Cuadro2023,
+  Cuadro2024,
+  Cuadro2025
+)
+
+rm(Cuadro2010)
+rm(Cuadro2011)
+rm(Cuadro2012)
+rm(Cuadro2013)
+rm(Cuadro2014)
+rm(Cuadro2015)
+rm(Cuadro2016)
+rm(Cuadro2017)
+rm(Cuadro2018)
+rm(Cuadro2019)
+rm(Cuadro2020)
+rm(Cuadro2021)
+rm(Cuadro2022)
+rm(Cuadro2023)
+rm(Cuadro2024)
+rm(Cuadro2025)
+
+```
+
+
+
+```{r}
+CuadroQuintilZ <- function(ruta, anio) {
+
+  datos <- read_sav(ruta) %>%
+    clean_names() %>%
+    mutate(
+
+      Region = case_when(
+        region == 1 ~ "central",
+        region == 2 ~ "chorotega",
+        region == 3 ~ "pacífico central",
+        region == 4 ~ "brunca",
+        region == 5 ~ "huetar atlántica",
+        region == 6 ~ "huetar norte",
+        TRUE ~ NA_character_
+      ),
+
+      Zona = case_when(
+        zona == 1 ~ "urbano",
+        zona == 2 ~ "rural",
+        TRUE ~ NA_character_
+      ),
+
+QuintilIngreso = case_when(
+  q_zon_ipcn == 1 ~ "Q1",
+  q_zon_ipcn == 2 ~ "Q2",
+  q_zon_ipcn == 3 ~ "Q3",
+  q_zon_ipcn == 4 ~ "Q4",
+  q_zon_ipcn == 5 ~ "Q5",
+  TRUE ~ NA_character_
+)
+    )
+
+
+  variablesHog <- datos %>%
+
+    # Una observación por hogar
+    filter(
+      linea == 1,
+      !is.na(QuintilIngreso)
+    ) %>%
+
+    group_by(
+      Zona,
+      QuintilIngreso
+    ) %>%
+
+    summarise(
+
+      total_hogares =
+        sum(
+          factor,
+          na.rm = TRUE
+        ),
+
+      total_personas =
+        sum(
+          tam_hog * factor,
+          na.rm = TRUE
+        ),
+
+      ingreso_total_ponderado =
+        sum(
+          ithn * factor,
+          na.rm = TRUE
+        ),
+
+      ingreso_percapita_ponderado =
+        sum(
+          ipcn * factor,
+          na.rm = TRUE
+        ),
+
+      hogares_JefaFem =
+        sum(
+          if_else(
+            a4 == 2,
+            factor,
+            0
+          ),
+          na.rm = TRUE
+        ),
+
+      .groups = "drop"
+    ) %>%
+
+    # Indicadores derivados
+    mutate(
+
+      miembros_por_hogar =
+        total_personas /
+        total_hogares,
+
+      ingreso_por_hogar =
+        ingreso_total_ponderado /
+        total_hogares,
+
+      ingresoPerCa_por_hogar =
+        ingreso_percapita_ponderado /
+        total_hogares,
+
+      Porcentaje_hogares_JefaturaFemenina =
+        hogares_JefaFem /
+        total_hogares * 100
+    ) %>%
+
+    group_by(Zona) %>%
+
+    mutate(
+
+     distribucion_porcentual_ingreso =
+    ingreso_total_ponderado /
+    sum(
+      ingreso_total_ponderado,
+      na.rm = TRUE
+    ) * 100
+
+  ) %>%
+
+    ungroup()
+
+
+
+  variablesPer <- datos %>%
+
+    filter(
+      !is.na(QuintilIngreso)
+    ) %>%
+
+    group_by(
+      Zona,
+      QuintilIngreso
+    ) %>%
+
+    summarise(
+
+      # Fuerza de trabajo
+      fuerza_trabajo =
+        sum(
+          ifelse(
+            cond_act %in% c(1, 2),
+            factor,
+            0
+          ),
+          na.rm = TRUE
+        ),
+
+      # Ocupados
+      ocupados =
+        sum(
+          ifelse(
+            cond_act == 1,
+            factor,
+            0
+          ),
+          na.rm = TRUE
+        ),
+
+      # Fuera de la fuerza de trabajo
+      fueraFT =
+        sum(
+          ifelse(
+            cond_act == 3,
+            factor,
+            0
+          ),
+          na.rm = TRUE
+        ),
+
+      # Desempleados
+      desempleados =
+        sum(
+          ifelse(
+            cond_act == 2,
+            factor,
+            0
+          ),
+          na.rm = TRUE
+        ),
+
+      # Población 0-14
+      pob014 =
+        sum(
+          ifelse(
+            a5 >= 0 & a5 <= 14,
+            factor,
+            0
+          ),
+          na.rm = TRUE
+        ),
+
+      # Población 65+
+      pob65 =
+        sum(
+          ifelse(
+            a5 >= 65,
+            factor,
+            0
+          ),
+          na.rm = TRUE
+        ),
+
+      # Población 15-64
+      pob1564 =
+        sum(
+          ifelse(
+            a5 >= 15 & a5 <= 64,
+            factor,
+            0
+          ),
+          na.rm = TRUE
+        ),
+
+      # Población 15+
+      pob15 =
+        sum(
+          ifelse(
+            a5 >= 15,
+            factor,
+            0
+          ),
+          na.rm = TRUE
+        ),
+
+      # Escolaridad ponderada
+      escolaridad =
+        sum(
+          ifelse(
+            a5 >= 15 &
+              !is.na(escolari) &
+              escolari != 99,
+
+            escolari * factor,
+
+            0
+          ),
+          na.rm = TRUE
+        ),
+
+      # Denominador escolaridad
+      personas15_escolaridad_valida =
+        sum(
+          ifelse(
+            a5 >= 15 &
+              !is.na(escolari) &
+              escolari != 99,
+
+            factor,
+
+            0
+          ),
+          na.rm = TRUE
+        ),
+
+      # Horas semanales ponderadas
+      suma_horas_semanales =
+        sum(
+          case_when(
+
+            cond_act == 1 &
+              ocup_prest == 1 &
+              !is.na(hor_efe_pri) &
+              hor_efe_pri != 999
+              ~ hor_efe_pri * factor,
+
+            cond_act == 1 &
+              ocup_prest == 2 &
+              !is.na(hor_nor_pri) &
+              hor_nor_pri != 999
+              ~ hor_nor_pri * factor,
+
+            TRUE ~ 0
+          ),
+          na.rm = TRUE
+        ),
+
+      # Denominador de horas
+      denom_horas_semanales =
+        sum(
+          case_when(
+
+            cond_act == 1 &
+              ocup_prest == 1 &
+              !is.na(hor_efe_pri) &
+              hor_efe_pri != 999
+              ~ factor,
+
+            cond_act == 1 &
+              ocup_prest == 2 &
+              !is.na(hor_nor_pri) &
+              hor_nor_pri != 999
+              ~ factor,
+
+            TRUE ~ 0
+          ),
+          na.rm = TRUE
+        ),
+
+      .groups = "drop"
+    )
+
+ 
+  cuadro <- variablesHog %>%
+
+    full_join(
+      variablesPer,
+      by = c(
+        "Zona",
+        "QuintilIngreso"
+      )
+    ) %>%
+
+   
+    mutate(
+
+      fuerza_trabajoHogar =
+        fuerza_trabajo /
+        total_hogares,
+
+      ocupados_Hogar =
+        ocupados /
+        total_hogares,
+
+      relacion_dependenciademo =
+        (pob014 + pob65) /
+        pob1564,
+
+      relacion_dependenciaecono =
+        (total_personas - fuerza_trabajo) /
+        fuerza_trabajo,
+
+      horassemocupaprin =
+        suma_horas_semanales /
+        denom_horas_semanales,
+
+      escolaridad_promedio15ómas =
+        escolaridad /
+        personas15_escolaridad_valida,
+
+      tasa_desempleo_abierto =
+        desempleados /
+        fuerza_trabajo * 100,
+
+      tasa_neta_participacion =
+        fuerza_trabajo /
+        pob15 * 100,
+
+      tasa_ocupacion =
+        ocupados /
+        pob15 * 100,
+
+      anio = .env$anio
+    ) %>%
+
+   
+    select(
+
+      año = anio,
+      Zona=Zona,
+      nivel_pobreza = QuintilIngreso,
+      total_hogares,
+      miembros_por_hogar,
+      fuerza_trabajoHogar,
+      ocupados_Hogar,
+      ingreso_por_hogar,
+      ingreso_percapita_hogar =
+        ingresoPerCa_por_hogar,
+      Porcentaje_hogares_JefaturaFemenina,
+      distribucion_porcentual_ingreso,
+      relacion_dependencia_demografica =
+        relacion_dependenciademo,
+
+      relacion_dependencia_economica =
+        relacion_dependenciaecono,
+
+      horas_semanales_ocupacion_principal =
+        horassemocupaprin,
+
+      escolaridad_promedio15ómas,
+
+      tasa_desempleo_abierto,
+
+      tasa_neta_participacion,
+
+    )
+
+  return(cuadro)
+}
+
+```
+
+
+
+
+
+```{r}
+CuadroZ2025=CuadroQuintilZ("D:/Practica profesional 1/Desarrollo del proyecto/ENAHO/ENAHO2025.sav",2025)
+```
+
+
+
+```{r}
+CuadroFinalZ=bind_rows(
+  CuadroZ2010,
+  CuadroZ2011,
+  CuadroZ2012,
+  CuadroZ2013,
+  CuadroZ2014,
+  CuadroZ2015,
+  CuadroZ2016,
+  CuadroZ2017,
+  CuadroZ2018,
+  CuadroZ2019,
+  CuadroZ2020,
+  CuadroZ2021,
+  CuadroZ2022,
+  CuadroZ2023,
+  CuadroZ2024,
+  CuadroZ2025
+)
+```
+
+```{r}
+carpeta <- "D:/Practica profesional 1/Desarrollo del proyecto/ENAHO"
+
+CuadroFinalZ <- map_dfr(
+  2010:2025,
+  function(anio) {
+
+    ruta <- file.path(
+      carpeta,
+      paste0(
+        "ENAHO",
+        anio,
+        ".sav"
+      )
+    )
+
+    CuadroQuintilZ(
+      ruta = ruta,
+      anio = anio
+    )
+  }
+)
+```
+
+
+
+```{r}
+cuadro_final <- bind_rows(
+  
+  CuadroFinal %>%
+    rename(
+      quintil_ingreso = nivel_pobreza
+    ) %>%
+    mutate(
+      Zona = NA_character_,
+      tipo_desagregacion = "Región"
+    ),
+  
+  CuadroFinalZ %>%
+    rename(
+      quintil_ingreso = nivel_pobreza
+    ) %>%
+    mutate(
+      Region = NA_character_,
+      tipo_desagregacion = "Zona"
+    )
+  
+) %>%
+  select(
+    año,
+    tipo_desagregacion,
+    Zona,
+    Region,
+    quintil_ingreso,
+    everything()
+  )
+```
+
+
+
+
+
+```{r}
+write_xlsx(cuadro_final,"D:/Practica profesional 1/Desarrollo del proyecto/Cuadros Homologados/CuadroIngreso.xlsx")
+```
+
+
+## GINI
+
+
+```{r}
+gini_ponderado <- function(x, w) {
+
+  valido <- !is.na(x) &
+            !is.na(w) &
+            w > 0
+
+  x <- x[valido]
+  w <- w[valido]
+
+  orden <- order(x)
+
+  x <- x[orden]
+  w <- w[orden]
+
+  total_peso <- sum(w)
+  total_ingreso <- sum(x * w)
+
+  if (
+    length(x) == 0 ||
+    total_peso == 0 ||
+    total_ingreso <= 0
+  ) {
+    return(NA_real_)
+  }
+
+  prop_poblacion <- c(
+    0,
+    cumsum(w) / total_peso
+  )
+
+  prop_ingreso <- c(
+    0,
+    cumsum(x * w) / total_ingreso
+  )
+
+  area_lorenz <- sum(
+    diff(prop_poblacion) *
+      (
+        head(prop_ingreso, -1) +
+        tail(prop_ingreso, -1)
+      )
+  )
+
+  1 - area_lorenz
+}
+```
+
+
+
+
+```{r}
+CuadroGini <- function(
+  ruta,
+  anio,
+  var_ingreso_hogar = "ithn",
+  var_ingreso_persona = "ipcn"
+) {
+
+  # ============================================================
+  # 1. CARGAR Y PREPARAR BASE
+  # ============================================================
+
+  datos <- read_sav(ruta) %>%
+    clean_names() %>%
+    mutate(
+      Zona = case_when(
+        zona == 1 ~ "Urbano",
+        zona == 2 ~ "Rural",
+        TRUE ~ NA_character_
+      )
+    )
+
+
+  # ============================================================
+  # 2. FUNCIÓN AUXILIAR PARA TOTAL PAÍS + ZONA
+  # ============================================================
+
+  calcular_gini <- function(datos_calculo, var_ingreso) {
+
+    # Total país
+    total <- datos_calculo %>%
+      summarise(
+        gini = gini_ponderado(
+          .data[[var_ingreso]],
+          factor
+        )
+      ) %>%
+      mutate(
+        ambito = "Total país"
+      )
+
+
+    # Por zona
+    zona <- datos_calculo %>%
+      filter(
+        !is.na(Zona)
+      ) %>%
+      group_by(Zona) %>%
+      summarise(
+        gini = gini_ponderado(
+          .data[[var_ingreso]],
+          factor
+        ),
+        .groups = "drop"
+      ) %>%
+      transmute(
+        ambito = Zona,
+        gini
+      )
+
+
+    bind_rows(
+      total,
+      zona
+    ) %>%
+      pivot_wider(
+        names_from = ambito,
+        values_from = gini
+      ) %>%
+      select(
+        `Total país`,
+        Urbano,
+        Rural
+      )
+  }
+
+
+  # ============================================================
+  # 3. GINI POR HOGAR
+  # ============================================================
+
+  hogares <- datos %>%
+    filter(
+      linea == 1
+    )
+
+  gini_hogar <- calcular_gini(
+    datos_calculo = hogares,
+    var_ingreso = var_ingreso_hogar
+  ) %>%
+    mutate(
+      año = .env$anio,
+      unidad = "Hogar"
+    )
+
+
+  # ============================================================
+  # 4. GINI POR PERSONA
+  # ============================================================
+
+  gini_persona <- calcular_gini(
+    datos_calculo = datos,
+    var_ingreso = var_ingreso_persona
+  ) %>%
+    mutate(
+      año = .env$anio,
+      unidad = "Persona"
+    )
+
+
+  # ============================================================
+  # 5. UNIR AMBOS RESULTADOS
+  # ============================================================
+
+cuadro <- bind_rows(
+  gini_hogar,
+  gini_persona
+) %>%
+  mutate(
+    across(
+      c(`Total país`, Urbano, Rural),
+      ~ round(.x, 2)
+    )
+  ) %>%
+  select(
+    año,
+    unidad,
+    `Total país`,
+    Urbano,
+    Rural
+  )
+
+  return(cuadro)
+}
+```
+
+
+
+```{r}
+gini2010 <- CuadroGini(
+  ruta = "D:/Practica profesional 1/Desarrollo del proyecto/ENAHO/ENAHO2010.sav",
+  anio = 2010
+)
+
+```
+
+
+```{r}
+carpeta <- "D:/Practica profesional 1/Desarrollo del proyecto/ENAHO"
+
+cuadro_gini <- map_dfr(
+  2010:2025,
+  function(anio) {
+
+    ruta <- file.path(
+      carpeta,
+      paste0(
+        "ENAHO",
+        anio,
+        ".sav"
+      )
+    )
+
+    CuadroGini(
+      ruta = ruta,
+      anio = anio
+    )
+  }
+)
+```
+
+
+
+
+
+
+```{r}
+CuadroGiniRegion <- function(
+  ruta,
+  anio,
+  var_ingreso_hogar = "ithn",
+  var_ingreso_persona = "ipcn"
+) {
+
+  # ============================================================
+  # 1. CARGAR Y PREPARAR BASE
+  # ============================================================
+
+  datos <- read_sav(ruta) %>%
+    clean_names() %>%
+    mutate(
+
+      Region = case_when(
+        region == 1 ~ "Central",
+        region == 2 ~ "Chorotega",
+        region == 3 ~ "Pacífico Central",
+        region == 4 ~ "Brunca",
+        region == 5 ~ "Huetar Atlántica",
+        region == 6 ~ "Huetar Norte",
+        TRUE ~ NA_character_
+      )
+    )
+
+
+  # ============================================================
+  # 2. FUNCIÓN AUXILIAR: TOTAL PAÍS + REGIÓN
+  # ============================================================
+
+  calcular_gini_region <- function(datos_calculo, var_ingreso) {
+
+    # Total país
+    total <- datos_calculo %>%
+      summarise(
+        gini = gini_ponderado(
+          .data[[var_ingreso]],
+          factor
+        )
+      ) %>%
+      mutate(
+        ambito = "Total país"
+      )
+
+
+    # Gini por región
+    regional <- datos_calculo %>%
+      filter(
+        !is.na(Region)
+      ) %>%
+      group_by(
+        Region
+      ) %>%
+      summarise(
+        gini = gini_ponderado(
+          .data[[var_ingreso]],
+          factor
+        ),
+        .groups = "drop"
+      ) %>%
+      transmute(
+        ambito = Region,
+        gini
+      )
+
+
+    # Unir total país + regiones
+    bind_rows(
+      total,
+      regional
+    ) %>%
+      pivot_wider(
+        names_from = ambito,
+        values_from = gini
+      )
+  }
+
+
+  # ============================================================
+  # 3. GINI POR HOGAR
+  # ============================================================
+
+  hogares <- datos %>%
+    filter(
+      linea == 1
+    )
+
+  gini_hogar <- calcular_gini_region(
+    datos_calculo = hogares,
+    var_ingreso = var_ingreso_hogar
+  ) %>%
+    mutate(
+      año = .env$anio,
+      unidad = "Hogar"
+    )
+
+
+  # ============================================================
+  # 4. GINI POR PERSONA
+  # ============================================================
+
+  gini_persona <- calcular_gini_region(
+    datos_calculo = datos,
+    var_ingreso = var_ingreso_persona
+  ) %>%
+    mutate(
+      año = .env$anio,
+      unidad = "Persona"
+    )
+
+
+  # ============================================================
+  # 5. UNIR RESULTADOS Y REDONDEAR
+  # ============================================================
+
+  cuadro <- bind_rows(
+    gini_hogar,
+    gini_persona
+  ) %>%
+    mutate(
+      across(
+        c(
+          `Total país`,
+          Central,
+          Chorotega,
+          `Pacífico Central`,
+          Brunca,
+          `Huetar Atlántica`,
+          `Huetar Norte`
+        ),
+        ~ round(.x, 2)
+      )
+    ) %>%
+    select(
+      año,
+      unidad,
+      `Total país`,
+      Central,
+      Chorotega,
+      `Pacífico Central`,
+      Brunca,
+      `Huetar Atlántica`,
+      `Huetar Norte`
+    )
+
+  return(cuadro)
+}
+```
+
+
+
+```{r}
+giniRegion2010 <- CuadroGiniRegion(
+  ruta = "D:/Practica profesional 1/Desarrollo del proyecto/ENAHO/ENAHO2010.sav",
+  anio = 2010
+)
+
+giniRegion2010
+```
+
+
+
+```{r}
+carpeta <- "D:/Practica profesional 1/Desarrollo del proyecto/ENAHO"
+
+cuadro_giniR <- map_dfr(
+  2010:2025,
+  function(anio) {
+
+    ruta <- file.path(
+      carpeta,
+      paste0(
+        "ENAHO",
+        anio,
+        ".sav"
+      )
+    )
+
+    CuadroGiniRegion(
+      ruta = ruta,
+      anio = anio
+    )
+  }
+)
+```
+
+
+
+```{r}
+giniZona_final <- cuadro_gini %>%
+  pivot_longer(
+    cols = c(
+      `Total país`,
+      Urbano,
+      Rural
+    ),
+    names_to = "territorio",
+    values_to = "gini"
+  ) %>%
+  mutate(
+    desagregacion = case_when(
+      territorio == "Total país" ~ "Total país",
+      TRUE ~ "Zona"
+    )
+  )
+```
+
+
+
+```{r}
+giniRegion_final <- cuadro_giniR %>%
+  pivot_longer(
+    cols = c(
+      `Total país`,
+      Central,
+      Chorotega,
+      `Pacífico Central`,
+      Brunca,
+      `Huetar Atlántica`,
+      `Huetar Norte`
+    ),
+    names_to = "territorio",
+    values_to = "gini"
+  ) %>%
+  mutate(
+    desagregacion = case_when(
+      territorio == "Total país" ~ "Total país",
+      TRUE ~ "Región"
+    )
+  )
+
+giniRegion_final <- giniRegion_final %>%
+  filter(
+    territorio != "Total país"
+  )
+```
+
+```{r}
+cuadro_gini_final <- bind_rows(
+  giniZona_final,
+  giniRegion_final
+) %>%
+  select(
+    año,
+    unidad,
+    desagregacion,
+    territorio,
+    gini
+  ) %>%
+  arrange(
+    año,
+    unidad,
+    desagregacion,
+    territorio
+  )
+```
+
+
+
+```{r}
+write_xlsx(cuadro_gini_final,"D:/Practica profesional 1/Desarrollo del proyecto/Cuadros Homologados/CuadroGini.xlsx")
+```
+
+

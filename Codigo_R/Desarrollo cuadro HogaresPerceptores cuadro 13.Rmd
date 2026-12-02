@@ -1,0 +1,1063 @@
+---
+title: "Ingresos"
+author: "Julian Marquez Chavarria-C34581"
+date: "2026-08-07"
+output: html_document
+---
+
+
+
+
+```{r}
+library(foreign)
+library(dplyr)
+library(ggplot2)
+library(haven)
+library(tidyverse)
+library(janitor)
+library(lubridate)
+library(writexl)
+library(readr)
+```
+
+
+
+
+```{r}
+ENAHO_2011 <- read_sav("D:/Practica profesional 1/Desarrollo del proyecto/ENAHO/ENAHO2011.sav")
+ENAHO_2011 = ENAHO_2011 %>% clean_names()
+```
+
+
+
+
+
+
+```{r}
+library(haven)
+library(dplyr)
+library(tidyr)
+library(janitor)
+
+
+CuadroIngreso2011 <- function(datos) {
+
+
+  datos <- datos %>%
+    clean_names() %>%
+    mutate(
+
+
+      Zona = case_when(
+        zona == 1 ~ "Urbano",
+        zona == 2 ~ "Rural",
+        TRUE ~ NA_character_
+      ),
+
+
+      Region = case_when(
+        region == 1 ~ "Central",
+        region == 2 ~ "Chorotega",
+        region == 3 ~ "Pacífico Central",
+        region == 4 ~ "Brunca",
+        region == 5 ~ "Huetar Atlántica",
+        region == 6 ~ "Huetar Norte",
+        TRUE ~ NA_character_
+      ),
+
+
+      # Coeficientes 2011:
+      # c_sa  = 1.59
+      # c_sna = 1.30
+
+      salario_ajustado_persona = case_when(
+
+        !is.na(a3) & a3 < 12 ~
+
+          coalesce(san, 0) * 1.59 +
+          coalesce(snan, 0) * 1.30,
+
+        TRUE ~ 0
+      ),
+
+
+      # Coeficientes 2011:
+      # c_iag  = 1.60
+      # c_inag = 1.30
+
+      autonomo_ajustado_persona = case_when(
+
+        !is.na(a3) & a3 < 12 ~
+
+          coalesce(iag, 0) * 1.60 +
+          coalesce(inag, 0) * 1.30,
+
+        TRUE ~ 0
+      ),
+
+
+      subsidios_becas_persona = case_when(
+
+        !is.na(a3) & a3 < 12 ~
+
+          coalesce(trnc, 0) +
+          coalesce(timas, 0) +
+          coalesce(ts, 0) +
+          coalesce(tbc, 0),
+
+        TRUE ~ 0
+      ),
+
+ 
+      # c_pen = 1.09
+      #
+      # Cuando tpn > 0:
+      # se aplica el coeficiente tanto a tpn como a tap.
+      # Esta construcción ya fue validada contra el cuadro oficial.
+
+      otras_transferencias_persona = case_when(
+
+        !is.na(a3) &
+          a3 < 12 &
+          coalesce(tpn, 0) > 0 ~
+
+          coalesce(tpa, 0) +
+          coalesce(tpn, 0) * 1.09 +
+          coalesce(tpe, 0) +
+          coalesce(tap, 0) * 1.09 +
+          coalesce(te, 0) +
+          coalesce(tdp, 0) +
+          coalesce(ot, 0) +
+          coalesce(tnm, 0),
+
+        !is.na(a3) &
+          a3 < 12 ~
+
+          coalesce(tpa, 0) +
+          coalesce(tpn, 0) +
+          coalesce(tpe, 0) +
+          coalesce(tap, 0) +
+          coalesce(te, 0) +
+          coalesce(tdp, 0) +
+          coalesce(ot, 0) +
+          coalesce(tnm, 0),
+
+        TRUE ~ 0
+      )
+    )
+
+
+
+  hogares <- datos %>%
+
+    arrange(
+      segmento,
+      cuestionario,
+      hogar,
+      linea
+    ) %>%
+
+    group_by(
+      segmento,
+      cuestionario,
+      hogar
+    ) %>%
+
+    summarise(
+
+
+      factor = first(factor),
+
+
+      Zona = first(Zona),
+      Region = first(Region),
+
+      q_ipcn = first(q_ipcn),
+
+
+      ithn = first(ithn),
+      itnh = first(itnh),
+      irph = first(irph),
+
+
+      isanh = sum(
+        salario_ajustado_persona,
+        na.rm = TRUE
+      ),
+
+      iaunh = sum(
+        autonomo_ajustado_persona,
+        na.rm = TRUE
+      ),
+
+      tsebh = sum(
+        subsidios_becas_persona,
+        na.rm = TRUE
+      ),
+
+      oth = sum(
+        otras_transferencias_persona,
+        na.rm = TRUE
+      ),
+
+      .groups = "drop"
+    ) %>%
+
+
+    mutate(
+
+      quintil_ingreso = case_when(
+        as.numeric(q_ipcn) == 1 ~ "Q1",
+        as.numeric(q_ipcn) == 2 ~ "Q2",
+        as.numeric(q_ipcn) == 3 ~ "Q3",
+        as.numeric(q_ipcn) == 4 ~ "Q4",
+        as.numeric(q_ipcn) == 5 ~ "Q5",
+        TRUE ~ NA_character_
+      )
+    )
+
+
+
+
+  base_total <- hogares %>%
+    mutate(
+      desagregacion = "Total país",
+      categoria = "Total país"
+    )
+
+
+
+  base_zona <- hogares %>%
+    filter(
+      !is.na(Zona)
+    ) %>%
+    mutate(
+      desagregacion = "Zona",
+      categoria = Zona
+    )
+
+
+  base_region <- hogares %>%
+    filter(
+      !is.na(Region)
+    ) %>%
+    mutate(
+      desagregacion = "Región",
+      categoria = Region
+    )
+
+
+
+  base_quintil <- hogares %>%
+    filter(
+      !is.na(quintil_ingreso)
+    ) %>%
+    mutate(
+      desagregacion = "Quintil de ingreso",
+      categoria = quintil_ingreso
+    )
+
+
+  base_analisis <- bind_rows(
+    base_total,
+    base_zona,
+    base_region,
+    base_quintil
+  )
+
+
+  cuadro <- base_analisis %>%
+
+    group_by(
+      desagregacion,
+      categoria
+    ) %>%
+
+    summarise(
+
+
+      `Total de hogares` =
+        sum(
+          factor,
+          na.rm = TRUE
+        ),
+
+      `Total de hogares perceptores` =
+        sum(
+          if_else(
+            coalesce(ithn, 0) > 0,
+            factor,
+            0
+          ),
+          na.rm = TRUE
+        ),
+
+      `Por trabajo` =
+        sum(
+          if_else(
+            coalesce(itnh, 0) > 0,
+            factor,
+            0
+          ),
+          na.rm = TRUE
+        ),
+
+      `Por trabajo asalariado` =
+        sum(
+          if_else(
+            coalesce(isanh, 0) > 0,
+            factor,
+            0
+          ),
+          na.rm = TRUE
+        ),
+
+      `Por trabajo autónomo` =
+        sum(
+          if_else(
+            coalesce(iaunh, 0) > 0,
+            factor,
+            0
+          ),
+          na.rm = TRUE
+        ),
+
+      `Por renta de la propiedad` =
+        sum(
+          if_else(
+            coalesce(irph, 0) > 0,
+            factor,
+            0
+          ),
+          na.rm = TRUE
+        ),
+
+      `Con subsidios estatales y becas` =
+        sum(
+          if_else(
+            coalesce(tsebh, 0) > 0,
+            factor,
+            0
+          ),
+          na.rm = TRUE
+        ),
+
+      `Con otras transferencias` =
+        sum(
+          if_else(
+            coalesce(oth, 0) > 0,
+            factor,
+            0
+          ),
+          na.rm = TRUE
+        ),
+
+
+
+      `Ingreso total del hogar` =
+        sum(
+          coalesce(ithn, 0) * factor,
+          na.rm = TRUE
+        ) / 1e6,
+
+      `Ingreso por trabajo` =
+        sum(
+          coalesce(itnh, 0) * factor,
+          na.rm = TRUE
+        ) / 1e6,
+
+      `Ingreso por salario` =
+        sum(
+          coalesce(isanh, 0) * factor,
+          na.rm = TRUE
+        ) / 1e6,
+
+      `Ingreso autónomo` =
+        sum(
+          coalesce(iaunh, 0) * factor,
+          na.rm = TRUE
+        ) / 1e6,
+
+      `Ingreso renta de la propiedad` =
+        sum(
+          coalesce(irph, 0) * factor,
+          na.rm = TRUE
+        ) / 1e6,
+
+      `Subsidios estatales y becas` =
+        sum(
+          coalesce(tsebh, 0) * factor,
+          na.rm = TRUE
+        ) / 1e6,
+
+      `Otras transferencias` =
+        sum(
+          coalesce(oth, 0) * factor,
+          na.rm = TRUE
+        ) / 1e6,
+
+      .groups = "drop"
+    )
+
+
+
+  indicadores_hogares <- c(
+    "Total de hogares",
+    "Total de hogares perceptores",
+    "Por trabajo",
+    "Por trabajo asalariado",
+    "Por trabajo autónomo",
+    "Por renta de la propiedad",
+    "Con subsidios estatales y becas",
+    "Con otras transferencias"
+  )
+
+
+  orden_indicadores <- c(
+    "Total de hogares",
+    "Total de hogares perceptores",
+    "Por trabajo",
+    "Por trabajo asalariado",
+    "Por trabajo autónomo",
+    "Por renta de la propiedad",
+    "Con subsidios estatales y becas",
+    "Con otras transferencias",
+    "Ingreso total del hogar",
+    "Ingreso por trabajo",
+    "Ingreso por salario",
+    "Ingreso autónomo",
+    "Ingreso renta de la propiedad",
+    "Subsidios estatales y becas",
+    "Otras transferencias"
+  )
+
+
+
+  cuadro_final <- cuadro %>%
+
+    pivot_longer(
+
+      cols = -c(
+        desagregacion,
+        categoria
+      ),
+
+      names_to = "indicador",
+
+      values_to = "valor"
+    ) %>%
+
+    mutate(
+
+      anio = 2011L,
+
+
+      tipo_indicador = if_else(
+        indicador %in% indicadores_hogares,
+        "Hogares",
+        "Ingreso"
+      ),
+
+    
+      unidad_medida = if_else(
+        tipo_indicador == "Hogares",
+        "Hogares",
+        "Millones de colones"
+      ),
+
+
+      orden_indicador = match(
+        indicador,
+        orden_indicadores
+      ),
+
+
+      orden_desagregacion = case_when(
+        desagregacion == "Total país" ~ 1L,
+        desagregacion == "Zona" ~ 2L,
+        desagregacion == "Región" ~ 3L,
+        desagregacion == "Quintil de ingreso" ~ 4L
+      ),
+
+
+      orden_categoria = case_when(
+
+        # Total
+        categoria == "Total país" ~ 0L,
+
+        # Zona
+        categoria == "Urbano" ~ 1L,
+        categoria == "Rural" ~ 2L,
+
+        # Región
+        categoria == "Central" ~ 1L,
+        categoria == "Chorotega" ~ 2L,
+        categoria == "Pacífico Central" ~ 3L,
+        categoria == "Brunca" ~ 4L,
+        categoria == "Huetar Atlántica" ~ 5L,
+        categoria == "Huetar Norte" ~ 6L,
+
+        # Quintil
+        categoria == "Q1" ~ 1L,
+        categoria == "Q2" ~ 2L,
+        categoria == "Q3" ~ 3L,
+        categoria == "Q4" ~ 4L,
+        categoria == "Q5" ~ 5L,
+
+        TRUE ~ NA_integer_
+      )
+    ) %>%
+
+    select(
+      anio,
+      desagregacion,
+      categoria,
+      tipo_indicador,
+      indicador,
+      valor,
+      unidad_medida,
+      orden_desagregacion,
+      orden_categoria,
+      orden_indicador
+    ) %>%
+
+    arrange(
+      orden_desagregacion,
+      orden_categoria,
+      orden_indicador
+    )
+
+
+
+  return(cuadro_final)
+}
+```
+
+
+
+```{r}
+cuadro_ingreso_2011 <- CuadroIngreso2011(
+  ENAHO_2011
+)
+```
+
+
+
+
+```{r}
+library(haven)
+library(dplyr)
+library(tidyr)
+library(janitor)
+library(purrr)
+
+CuadroIngreso2012_2025 <- function(ruta_enaho) {
+
+
+  anios <- 2012:2025
+
+
+
+  rutas <- file.path(
+    ruta_enaho,
+    paste0("ENAHO", anios, ".sav")
+  )
+
+
+  faltantes <- rutas[!file.exists(rutas)]
+
+  if (length(faltantes) > 0) {
+
+    stop(
+      paste0(
+        "No se encontraron los siguientes archivos:\n",
+        paste(faltantes, collapse = "\n")
+      )
+    )
+  }
+
+
+
+  procesar_anio <- function(ruta, anio) {
+
+    message("Procesando ENAHO ", anio, "...")
+
+
+    datos <- read_sav(ruta) %>%
+      clean_names()
+
+
+
+    variables_necesarias <- c(
+      "linea",
+      "factor",
+      "zona",
+      "region",
+      "q_ipcn",
+      "ithn",
+      "itnh",
+      "isanh",
+      "iaunh",
+      "irph",
+      "tsebh",
+      "oth"
+    )
+
+    variables_faltantes <- setdiff(
+      variables_necesarias,
+      names(datos)
+    )
+
+    if (length(variables_faltantes) > 0) {
+
+      stop(
+        paste0(
+          "En ENAHO ",
+          anio,
+          " faltan las variables: ",
+          paste(
+            variables_faltantes,
+            collapse = ", "
+          )
+        )
+      )
+    }
+
+
+
+    hogares <- datos %>%
+
+      filter(linea == 1) %>%
+
+      mutate(
+
+  
+        Zona = case_when(
+          zona == 1 ~ "Urbano",
+          zona == 2 ~ "Rural",
+          TRUE ~ NA_character_
+        ),
+
+
+        Region = case_when(
+          region == 1 ~ "Central",
+          region == 2 ~ "Chorotega",
+          region == 3 ~ "Pacífico Central",
+          region == 4 ~ "Brunca",
+          region == 5 ~ "Huetar Atlántica",
+          region == 6 ~ "Huetar Norte",
+          TRUE ~ NA_character_
+        ),
+
+
+        quintil_ingreso = case_when(
+          as.numeric(q_ipcn) == 1 ~ "Q1",
+          as.numeric(q_ipcn) == 2 ~ "Q2",
+          as.numeric(q_ipcn) == 3 ~ "Q3",
+          as.numeric(q_ipcn) == 4 ~ "Q4",
+          as.numeric(q_ipcn) == 5 ~ "Q5",
+          TRUE ~ NA_character_
+        )
+      )
+
+
+
+    # Total país
+    base_total <- hogares %>%
+      mutate(
+        desagregacion = "Total país",
+        categoria = "Total país"
+      )
+
+
+    # Zona
+    base_zona <- hogares %>%
+      filter(!is.na(Zona)) %>%
+      mutate(
+        desagregacion = "Zona",
+        categoria = Zona
+      )
+
+
+    # Región
+    base_region <- hogares %>%
+      filter(!is.na(Region)) %>%
+      mutate(
+        desagregacion = "Región",
+        categoria = Region
+      )
+
+
+    # Quintil de ingreso
+    base_quintil <- hogares %>%
+      filter(!is.na(quintil_ingreso)) %>%
+      mutate(
+        desagregacion = "Quintil de ingreso",
+        categoria = quintil_ingreso
+      )
+
+
+  
+    base_analisis <- bind_rows(
+      base_total,
+      base_zona,
+      base_region,
+      base_quintil
+    )
+
+
+
+    cuadro <- base_analisis %>%
+
+      group_by(
+        desagregacion,
+        categoria
+      ) %>%
+
+      summarise(
+
+
+        `Total de hogares` =
+          sum(
+            factor,
+            na.rm = TRUE
+          ),
+
+        `Total de hogares perceptores` =
+          sum(
+            if_else(
+              coalesce(ithn, 0) > 0,
+              factor,
+              0
+            ),
+            na.rm = TRUE
+          ),
+
+        `Por trabajo` =
+          sum(
+            if_else(
+              coalesce(itnh, 0) > 0,
+              factor,
+              0
+            ),
+            na.rm = TRUE
+          ),
+
+        `Por trabajo asalariado` =
+          sum(
+            if_else(
+              coalesce(isanh, 0) > 0,
+              factor,
+              0
+            ),
+            na.rm = TRUE
+          ),
+
+        `Por trabajo autónomo` =
+          sum(
+            if_else(
+              coalesce(iaunh, 0) > 0,
+              factor,
+              0
+            ),
+            na.rm = TRUE
+          ),
+
+        `Por renta de la propiedad` =
+          sum(
+            if_else(
+              coalesce(irph, 0) > 0,
+              factor,
+              0
+            ),
+            na.rm = TRUE
+          ),
+
+        `Con subsidios estatales y becas` =
+          sum(
+            if_else(
+              coalesce(tsebh, 0) > 0,
+              factor,
+              0
+            ),
+            na.rm = TRUE
+          ),
+
+        `Con otras transferencias` =
+          sum(
+            if_else(
+              coalesce(oth, 0) > 0,
+              factor,
+              0
+            ),
+            na.rm = TRUE
+          ),
+
+
+
+        `Ingreso total del hogar` =
+          sum(
+            coalesce(ithn, 0) * factor,
+            na.rm = TRUE
+          ) / 1e6,
+
+        `Ingreso por trabajo` =
+          sum(
+            coalesce(itnh, 0) * factor,
+            na.rm = TRUE
+          ) / 1e6,
+
+        `Ingreso por salario` =
+          sum(
+            coalesce(isanh, 0) * factor,
+            na.rm = TRUE
+          ) / 1e6,
+
+        `Ingreso autónomo` =
+          sum(
+            coalesce(iaunh, 0) * factor,
+            na.rm = TRUE
+          ) / 1e6,
+
+        `Ingreso renta de la propiedad` =
+          sum(
+            coalesce(irph, 0) * factor,
+            na.rm = TRUE
+          ) / 1e6,
+
+        `Subsidios estatales y becas` =
+          sum(
+            coalesce(tsebh, 0) * factor,
+            na.rm = TRUE
+          ) / 1e6,
+
+        `Otras transferencias` =
+          sum(
+            coalesce(oth, 0) * factor,
+            na.rm = TRUE
+          ) / 1e6,
+
+        .groups = "drop"
+      )
+
+
+
+    indicadores_hogares <- c(
+      "Total de hogares",
+      "Total de hogares perceptores",
+      "Por trabajo",
+      "Por trabajo asalariado",
+      "Por trabajo autónomo",
+      "Por renta de la propiedad",
+      "Con subsidios estatales y becas",
+      "Con otras transferencias"
+    )
+
+
+    orden_indicadores <- c(
+      "Total de hogares",
+      "Total de hogares perceptores",
+      "Por trabajo",
+      "Por trabajo asalariado",
+      "Por trabajo autónomo",
+      "Por renta de la propiedad",
+      "Con subsidios estatales y becas",
+      "Con otras transferencias",
+      "Ingreso total del hogar",
+      "Ingreso por trabajo",
+      "Ingreso por salario",
+      "Ingreso autónomo",
+      "Ingreso renta de la propiedad",
+      "Subsidios estatales y becas",
+      "Otras transferencias"
+    )
+
+
+
+    cuadro_final <- cuadro %>%
+
+      pivot_longer(
+
+        cols = -c(
+          desagregacion,
+          categoria
+        ),
+
+        names_to = "indicador",
+        values_to = "valor"
+      ) %>%
+
+      mutate(
+
+        # Año
+        anio = as.integer(anio),
+
+        # Tipo de indicador
+        tipo_indicador = if_else(
+          indicador %in% indicadores_hogares,
+          "Hogares",
+          "Ingreso"
+        ),
+
+        # Unidad
+        unidad_medida = if_else(
+          tipo_indicador == "Hogares",
+          "Hogares",
+          "Millones de colones"
+        ),
+
+        # Orden indicador
+        orden_indicador = match(
+          indicador,
+          orden_indicadores
+        ),
+
+        # Orden desagregación
+        orden_desagregacion = case_when(
+          desagregacion == "Total país" ~ 1L,
+          desagregacion == "Zona" ~ 2L,
+          desagregacion == "Región" ~ 3L,
+          desagregacion == "Quintil de ingreso" ~ 4L
+        ),
+
+        # Orden categoría
+        orden_categoria = case_when(
+
+          # Total país
+          categoria == "Total país" ~ 0L,
+
+          # Zona
+          categoria == "Urbano" ~ 1L,
+          categoria == "Rural" ~ 2L,
+
+          # Región
+          categoria == "Central" ~ 1L,
+          categoria == "Chorotega" ~ 2L,
+          categoria == "Pacífico Central" ~ 3L,
+          categoria == "Brunca" ~ 4L,
+          categoria == "Huetar Atlántica" ~ 5L,
+          categoria == "Huetar Norte" ~ 6L,
+
+          # Quintil
+          categoria == "Q1" ~ 1L,
+          categoria == "Q2" ~ 2L,
+          categoria == "Q3" ~ 3L,
+          categoria == "Q4" ~ 4L,
+          categoria == "Q5" ~ 5L,
+
+          TRUE ~ NA_integer_
+        )
+      ) %>%
+
+      select(
+        anio,
+        desagregacion,
+        categoria,
+        tipo_indicador,
+        indicador,
+        valor,
+        unidad_medida,
+        orden_desagregacion,
+        orden_categoria,
+        orden_indicador
+      ) %>%
+
+      arrange(
+        orden_desagregacion,
+        orden_categoria,
+        orden_indicador
+      )
+
+
+    return(cuadro_final)
+  }
+
+
+
+  resultado <- map2_dfr(
+    rutas,
+    anios,
+    procesar_anio
+  )
+
+
+
+  resultado <- resultado %>%
+    arrange(
+      anio,
+      orden_desagregacion,
+      orden_categoria,
+      orden_indicador
+    )
+
+
+  message("Proceso finalizado: ENAHO 2012-2025.")
+
+  return(resultado)
+}
+```
+
+
+```{r}
+ruta_enaho <- "D:/Practica profesional 1/Desarrollo del proyecto/ENAHO"
+```
+
+```{r}
+cuadro_ingreso_2012_2025 <-
+  CuadroIngreso2012_2025(
+    ruta_enaho
+  )
+```
+
+
+
+```{r}
+cuadro_ingreso_2010=read_csv("D:/Practica profesional 1/Desarrollo del proyecto/Cuadros Homologados/Cuadroenaho2010Ingreso.csv")
+View(cuadro_ingreso_2010)
+cuadro_ingreso_2010=cuadro_ingreso_2010[,-1]
+```
+
+
+```{r}
+cuadro_ingreso_final <- bind_rows(
+  cuadro_ingreso_2010,
+  cuadro_ingreso_2011,
+  cuadro_ingreso_2012_2025
+)
+```
+
+```{r}
+write_xlsx(
+  cuadro_ingreso_final,
+  "D:/Practica profesional 1/Desarrollo del proyecto/Cuadros Homologados/CuadroHogaresPerc.xlsx"
+)
+```
+
+
+```{r}
+library(readxl)
+library(writexl)
+
+write_xlsx(
+  list(
+
+    "Gini" = read_excel(
+      "D:/Practica profesional 1/Desarrollo del proyecto/Cuadros Homologados/CuadroGini.xlsx"
+    ),
+
+    "Caracteristicas Hogares" = read_excel(
+      "D:/Practica profesional 1/Desarrollo del proyecto/Cuadros Homologados/CuadroCaracteristicasHogares.xlsx"
+    ),
+
+    "Hogares Perceptores" = read_excel(
+      "D:/Practica profesional 1/Desarrollo del proyecto/Cuadros Homologados/CuadroHogaresPerc.xlsx"
+    )
+  ),
+
+  path = "D:/Practica profesional 1/Desarrollo del proyecto/Cuadros Homologados/CuadrosIngresos.xlsx"
+)
+```
+
+
+
+
