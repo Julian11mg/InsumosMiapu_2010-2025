@@ -1,0 +1,211 @@
+"","anio","desagregacion","categoria","tipo_indicador","indicador","valor","unidad_medida","orden_desagregacion","orden_categoria","orden_indicador"
+"1",2010,"Total país","Total país","Hogares","Total de hogares",1290138,"Hogares",1,0,1
+"2",2010,"Total país","Total país","Hogares","Total de hogares perceptores",1281982,"Hogares",1,0,2
+"3",2010,"Total país","Total país","Hogares","Por trabajo",1105116,"Hogares",1,0,3
+"4",2010,"Total país","Total país","Hogares","Por trabajo asalariado",922703,"Hogares",1,0,4
+"5",2010,"Total país","Total país","Hogares","Por trabajo autónomo",379222,"Hogares",1,0,5
+"6",2010,"Total país","Total país","Hogares","Por renta de la propiedad",233377,"Hogares",1,0,6
+"7",2010,"Total país","Total país","Hogares","Con subsidios estatales y becas",285186,"Hogares",1,0,7
+"8",2010,"Total país","Total país","Hogares","Con otras transferencias",504588,"Hogares",1,0,8
+"9",2010,"Total país","Total país","Ingreso","Ingreso total del hogar",1073923.88629883,"Millones de colones",1,0,9
+"10",2010,"Total país","Total país","Ingreso","Ingreso por trabajo",862202.936477492,"Millones de colones",1,0,10
+"11",2010,"Total país","Total país","Ingreso","Ingreso por salario",664454.165336655,"Millones de colones",1,0,11
+"12",2010,"Total país","Total país","Ingreso","Ingreso autónomo",197748.771140837,"Millones de colones",1,0,12
+"13",2010,"Total país","Total país","Ingreso","Ingreso renta de la propiedad",79180.5144776902,"Millones de colones",1,0,13
+"14",2010,"Total país","Total país","Ingreso","Subsidios estatales y becas",14097.171552985,"Millones de colones",1,0,14
+"15",2010,"Total país","Total país","Ingreso","Otras transferencias",118443.263790667,"Millones de colones",1,0,15
+"16",2010,"Zona","Urbano","Hogares","Total de hogares",952238,"Hogares",2,1,1
+"17",2010,"Zona","Urbano","Hogares","Total de hogares perceptores",947507,"Hogares",2,1,2
+"18",2010,"Zona","Urbano","Hogares","Por trabajo",817627,"Hogares",2,1,3
+"19",2010,"Zona","Urbano","Hogares","Por trabajo asalariado",698540,"Hogares",2,1,4
+"20",2010,"Zona","Urbano","Hogares","Por trabajo autónomo",270454,"Hogares",2,1,5
+"21",2010,"Zona","Urbano","Hogares","Por renta de la propiedad",197439,"Hogares",2,1,6
+"22",2010,"Zona","Urbano","Hogares","Con subsidios estatales y becas",171292,"Hogares",2,1,7
+"23",2010,"Zona","Urbano","Hogares","Con otras transferencias",393066,"Hogares",2,1,8
+"24",2010,"Zona","Urbano","Ingreso","Ingreso total del hogar",878648.835897802,"Millones de colones",2,1,9
+"25",2010,"Zona","Urbano","Ingreso","Ingreso por trabajo",696482.755621996,"Millones de colones",2,1,10
+"26",2010,"Zona","Urbano","Ingreso","Ingreso por salario",548398.636527798,"Millones de colones",2,1,11
+"27",2010,"Zona","Urbano","Ingreso","Ingreso autónomo",148084.119094198,"Millones de colones",2,1,12
+"28",2010,"Zona","Urbano","Ingreso","Ingreso renta de la propiedad",69257.6330442261,"Millones de colones",2,1,13
+"29",2010,"Zona","Urbano","Ingreso","Subsidios estatales y becas",8580.07452281283,"Millones de colones",2,1,14
+"30",2010,"Zona","Urbano","Ingreso","Otras transferencias",104328.372708767,"Millones de colones",2,1,15
+"31",2010,"Zona","Rural","Hogares","Total de hogares",337900,"Hogares",2,2,1
+"32",2010,"Zona","Rural","Hogares","Total de hogares perceptores",334475,"Hogares",2,2,2
+"33",2010,"Zona","Rural","Hogares","Por trabajo",287489,"Hogares",2,2,3
+"34",2010,"Zona","Rural","Hogares","Por trabajo asalariado",224163,"Hogares",2,2,4
+"35",2010,"Zona","Rural","Hogares","Por trabajo autónomo",108768,"Hogares",2,2,5
+"36",2010,"Zona","Rural","Hogares","Por renta de la propiedad",35938,"Hogares",2,2,6
+"37",2010,"Zona","Rural","Hogares","Con subsidios estatales y becas",113894,"Hogares",2,2,7
+"38",2010,"Zona","Rural","Hogares","Con otras transferencias",111522,"Hogares",2,2,8
+"39",2010,"Zona","Rural","Ingreso","Ingreso total del hogar",195275.050401032,"Millones de colones",2,2,9
+"40",2010,"Zona","Rural","Ingreso","Ingreso por trabajo",165720.180855496,"Millones de colones",2,2,10
+"41",2010,"Zona","Rural","Ingreso","Ingreso por salario",116055.528808857,"Millones de colones",2,2,11
+"42",2010,"Zona","Rural","Ingreso","Ingreso autónomo",49664.652046639,"Millones de colones",2,2,12
+"43",2010,"Zona","Rural","Ingreso","Ingreso renta de la propiedad",9922.88143346419,"Millones de colones",2,2,13
+"44",2010,"Zona","Rural","Ingreso","Subsidios estatales y becas",5517.0970301722,"Millones de colones",2,2,14
+"45",2010,"Zona","Rural","Ingreso","Otras transferencias",14114.8910818992,"Millones de colones",2,2,15
+"46",2010,"Región","Central","Hogares","Total de hogares",812723,"Hogares",3,1,1
+"47",2010,"Región","Central","Hogares","Total de hogares perceptores",808736,"Hogares",3,1,2
+"48",2010,"Región","Central","Hogares","Por trabajo",699909,"Hogares",3,1,3
+"49",2010,"Región","Central","Hogares","Por trabajo asalariado",602527,"Hogares",3,1,4
+"50",2010,"Región","Central","Hogares","Por trabajo autónomo",232781,"Hogares",3,1,5
+"51",2010,"Región","Central","Hogares","Por renta de la propiedad",167889,"Hogares",3,1,6
+"52",2010,"Región","Central","Hogares","Con subsidios estatales y becas",142057,"Hogares",3,1,7
+"53",2010,"Región","Central","Hogares","Con otras transferencias",326244,"Hogares",3,1,8
+"54",2010,"Región","Central","Ingreso","Ingreso total del hogar",762028.422269618,"Millones de colones",3,1,9
+"55",2010,"Región","Central","Ingreso","Ingreso por trabajo",606571.463401638,"Millones de colones",3,1,10
+"56",2010,"Región","Central","Ingreso","Ingreso por salario",476137.104993616,"Millones de colones",3,1,11
+"57",2010,"Región","Central","Ingreso","Ingreso autónomo",130434.358408022,"Millones de colones",3,1,12
+"58",2010,"Región","Central","Ingreso","Ingreso renta de la propiedad",59215.9321598648,"Millones de colones",3,1,13
+"59",2010,"Región","Central","Ingreso","Subsidios estatales y becas",7133.84007461068,"Millones de colones",3,1,14
+"60",2010,"Región","Central","Ingreso","Otras transferencias",89107.186633504,"Millones de colones",3,1,15
+"61",2010,"Región","Chorotega","Hogares","Total de hogares",92189,"Hogares",3,2,1
+"62",2010,"Región","Chorotega","Hogares","Total de hogares perceptores",91290,"Hogares",3,2,2
+"63",2010,"Región","Chorotega","Hogares","Por trabajo",77102,"Hogares",3,2,3
+"64",2010,"Región","Chorotega","Hogares","Por trabajo asalariado",62160,"Hogares",3,2,4
+"65",2010,"Región","Chorotega","Hogares","Por trabajo autónomo",26635,"Hogares",3,2,5
+"66",2010,"Región","Chorotega","Hogares","Por renta de la propiedad",10980,"Hogares",3,2,6
+"67",2010,"Región","Chorotega","Hogares","Con subsidios estatales y becas",31269,"Hogares",3,2,7
+"68",2010,"Región","Chorotega","Hogares","Con otras transferencias",40548,"Hogares",3,2,8
+"69",2010,"Región","Chorotega","Ingreso","Ingreso total del hogar",59579.2932602516,"Millones de colones",3,2,9
+"70",2010,"Región","Chorotega","Ingreso","Ingreso por trabajo",47311.8468637468,"Millones de colones",3,2,10
+"71",2010,"Región","Chorotega","Ingreso","Ingreso por salario",34660.8588670945,"Millones de colones",3,2,11
+"72",2010,"Región","Chorotega","Ingreso","Ingreso autónomo",12650.9879966524,"Millones de colones",3,2,12
+"73",2010,"Región","Chorotega","Ingreso","Ingreso renta de la propiedad",4096.62492459453,"Millones de colones",3,2,13
+"74",2010,"Región","Chorotega","Ingreso","Subsidios estatales y becas",1600.54948833333,"Millones de colones",3,2,14
+"75",2010,"Región","Chorotega","Ingreso","Otras transferencias",6570.27198357684,"Millones de colones",3,2,15
+"76",2010,"Región","Pacífico Central","Hogares","Total de hogares",76441,"Hogares",3,3,1
+"77",2010,"Región","Pacífico Central","Hogares","Total de hogares perceptores",75778,"Hogares",3,3,2
+"78",2010,"Región","Pacífico Central","Hogares","Por trabajo",63818,"Hogares",3,3,3
+"79",2010,"Región","Pacífico Central","Hogares","Por trabajo asalariado",50891,"Hogares",3,3,4
+"80",2010,"Región","Pacífico Central","Hogares","Por trabajo autónomo",23156,"Hogares",3,3,5
+"81",2010,"Región","Pacífico Central","Hogares","Por renta de la propiedad",11744,"Hogares",3,3,6
+"82",2010,"Región","Pacífico Central","Hogares","Con subsidios estatales y becas",21422,"Hogares",3,3,7
+"83",2010,"Región","Pacífico Central","Hogares","Con otras transferencias",27526,"Hogares",3,3,8
+"84",2010,"Región","Pacífico Central","Ingreso","Ingreso total del hogar",50123.543671265,"Millones de colones",3,3,9
+"85",2010,"Región","Pacífico Central","Ingreso","Ingreso por trabajo",41385.2211248774,"Millones de colones",3,3,10
+"86",2010,"Región","Pacífico Central","Ingreso","Ingreso por salario",31465.8802945809,"Millones de colones",3,3,11
+"87",2010,"Región","Pacífico Central","Ingreso","Ingreso autónomo",9919.34083029647,"Millones de colones",3,3,12
+"88",2010,"Región","Pacífico Central","Ingreso","Ingreso renta de la propiedad",2811.49080579812,"Millones de colones",3,3,13
+"89",2010,"Región","Pacífico Central","Ingreso","Subsidios estatales y becas",1110.23840356055,"Millones de colones",3,3,14
+"90",2010,"Región","Pacífico Central","Ingreso","Otras transferencias",4816.59333702898,"Millones de colones",3,3,15
+"91",2010,"Región","Brunca","Hogares","Total de hogares",98574,"Hogares",3,4,1
+"92",2010,"Región","Brunca","Hogares","Total de hogares perceptores",97685,"Hogares",3,4,2
+"93",2010,"Región","Brunca","Hogares","Por trabajo",81556,"Hogares",3,4,3
+"94",2010,"Región","Brunca","Hogares","Por trabajo asalariado",58061,"Hogares",3,4,4
+"95",2010,"Región","Brunca","Hogares","Por trabajo autónomo",36685,"Hogares",3,4,5
+"96",2010,"Región","Brunca","Hogares","Por renta de la propiedad",15824,"Hogares",3,4,6
+"97",2010,"Región","Brunca","Hogares","Con subsidios estatales y becas",33814,"Hogares",3,4,7
+"98",2010,"Región","Brunca","Hogares","Con otras transferencias",39339,"Hogares",3,4,8
+"99",2010,"Región","Brunca","Ingreso","Ingreso total del hogar",62648.3297741357,"Millones de colones",3,4,9
+"100",2010,"Región","Brunca","Ingreso","Ingreso por trabajo",49825.4162226275,"Millones de colones",3,4,10
+"101",2010,"Región","Brunca","Ingreso","Ingreso por salario",33946.9412434897,"Millones de colones",3,4,11
+"102",2010,"Región","Brunca","Ingreso","Ingreso autónomo",15878.4749791377,"Millones de colones",3,4,12
+"103",2010,"Región","Brunca","Ingreso","Ingreso renta de la propiedad",5225.89338681472,"Millones de colones",3,4,13
+"104",2010,"Región","Brunca","Ingreso","Subsidios estatales y becas",1691.17000503125,"Millones de colones",3,4,14
+"105",2010,"Región","Brunca","Ingreso","Otras transferencias",5905.85015966225,"Millones de colones",3,4,15
+"106",2010,"Región","Huetar Atlántica","Hogares","Total de hogares",114706,"Hogares",3,5,1
+"107",2010,"Región","Huetar Atlántica","Hogares","Total de hogares perceptores",113832,"Hogares",3,5,2
+"108",2010,"Región","Huetar Atlántica","Hogares","Por trabajo",98447,"Hogares",3,5,3
+"109",2010,"Región","Huetar Atlántica","Hogares","Por trabajo asalariado",84284,"Hogares",3,5,4
+"110",2010,"Región","Huetar Atlántica","Hogares","Por trabajo autónomo",26449,"Hogares",3,5,5
+"111",2010,"Región","Huetar Atlántica","Hogares","Por renta de la propiedad",12512,"Hogares",3,5,6
+"112",2010,"Región","Huetar Atlántica","Hogares","Con subsidios estatales y becas",32047,"Hogares",3,5,7
+"113",2010,"Región","Huetar Atlántica","Hogares","Con otras transferencias",39380,"Hogares",3,5,8
+"114",2010,"Región","Huetar Atlántica","Ingreso","Ingreso total del hogar",68085.9993257976,"Millones de colones",3,5,9
+"115",2010,"Región","Huetar Atlántica","Ingreso","Ingreso por trabajo",56771.6922616184,"Millones de colones",3,5,10
+"116",2010,"Región","Huetar Atlántica","Ingreso","Ingreso por salario",48131.2203943591,"Millones de colones",3,5,11
+"117",2010,"Región","Huetar Atlántica","Ingreso","Ingreso autónomo",8640.47186725928,"Millones de colones",3,5,12
+"118",2010,"Región","Huetar Atlántica","Ingreso","Ingreso renta de la propiedad",2811.62393836784,"Millones de colones",3,5,13
+"119",2010,"Región","Huetar Atlántica","Ingreso","Subsidios estatales y becas",1383.57621192188,"Millones de colones",3,5,14
+"120",2010,"Región","Huetar Atlántica","Ingreso","Otras transferencias",7119.10691388952,"Millones de colones",3,5,15
+"121",2010,"Región","Huetar Norte","Hogares","Total de hogares",95505,"Hogares",3,6,1
+"122",2010,"Región","Huetar Norte","Hogares","Total de hogares perceptores",94661,"Hogares",3,6,2
+"123",2010,"Región","Huetar Norte","Hogares","Por trabajo",84284,"Hogares",3,6,3
+"124",2010,"Región","Huetar Norte","Hogares","Por trabajo asalariado",64780,"Hogares",3,6,4
+"125",2010,"Región","Huetar Norte","Hogares","Por trabajo autónomo",33516,"Hogares",3,6,5
+"126",2010,"Región","Huetar Norte","Hogares","Por renta de la propiedad",14428,"Hogares",3,6,6
+"127",2010,"Región","Huetar Norte","Hogares","Con subsidios estatales y becas",24577,"Hogares",3,6,7
+"128",2010,"Región","Huetar Norte","Hogares","Con otras transferencias",31551,"Hogares",3,6,8
+"129",2010,"Región","Huetar Norte","Ingreso","Ingreso total del hogar",71458.2979977664,"Millones de colones",3,6,9
+"130",2010,"Región","Huetar Norte","Ingreso","Ingreso por trabajo",60337.2966029839,"Millones de colones",3,6,10
+"131",2010,"Región","Huetar Norte","Ingreso","Ingreso por salario",40112.1595435148,"Millones de colones",3,6,11
+"132",2010,"Región","Huetar Norte","Ingreso","Ingreso autónomo",20225.1370594691,"Millones de colones",3,6,12
+"133",2010,"Región","Huetar Norte","Ingreso","Ingreso renta de la propiedad",5018.94926225019,"Millones de colones",3,6,13
+"134",2010,"Región","Huetar Norte","Ingreso","Subsidios estatales y becas",1177.79736952734,"Millones de colones",3,6,14
+"135",2010,"Región","Huetar Norte","Ingreso","Otras transferencias",4924.25476300493,"Millones de colones",3,6,15
+"136",2010,"Quintil de ingreso","Q1","Hogares","Total de hogares",257903,"Hogares",4,1,1
+"137",2010,"Quintil de ingreso","Q1","Hogares","Total de hogares perceptores",249747,"Hogares",4,1,2
+"138",2010,"Quintil de ingreso","Q1","Hogares","Por trabajo",182484,"Hogares",4,1,3
+"139",2010,"Quintil de ingreso","Q1","Hogares","Por trabajo asalariado",128867,"Hogares",4,1,4
+"140",2010,"Quintil de ingreso","Q1","Hogares","Por trabajo autónomo",71504,"Hogares",4,1,5
+"141",2010,"Quintil de ingreso","Q1","Hogares","Por renta de la propiedad",7215,"Hogares",4,1,6
+"142",2010,"Quintil de ingreso","Q1","Hogares","Con subsidios estatales y becas",116313,"Hogares",4,1,7
+"143",2010,"Quintil de ingreso","Q1","Hogares","Con otras transferencias",111414,"Hogares",4,1,8
+"144",2010,"Quintil de ingreso","Q1","Ingreso","Ingreso total del hogar",49920.4813559245,"Millones de colones",4,1,9
+"145",2010,"Quintil de ingreso","Q1","Ingreso","Ingreso por trabajo",35975.3121178819,"Millones de colones",4,1,10
+"146",2010,"Quintil de ingreso","Q1","Ingreso","Ingreso por salario",26516.8754868922,"Millones de colones",4,1,11
+"147",2010,"Quintil de ingreso","Q1","Ingreso","Ingreso autónomo",9458.43663098965,"Millones de colones",4,1,12
+"148",2010,"Quintil de ingreso","Q1","Ingreso","Ingreso renta de la propiedad",416.750625953529,"Millones de colones",4,1,13
+"149",2010,"Quintil de ingreso","Q1","Ingreso","Subsidios estatales y becas",5658.99589850065,"Millones de colones",4,1,14
+"150",2010,"Quintil de ingreso","Q1","Ingreso","Otras transferencias",7869.42271358844,"Millones de colones",4,1,15
+"151",2010,"Quintil de ingreso","Q2","Hogares","Total de hogares",257947,"Hogares",4,2,1
+"152",2010,"Quintil de ingreso","Q2","Hogares","Total de hogares perceptores",257947,"Hogares",4,2,2
+"153",2010,"Quintil de ingreso","Q2","Hogares","Por trabajo",217742,"Hogares",4,2,3
+"154",2010,"Quintil de ingreso","Q2","Hogares","Por trabajo asalariado",181318,"Hogares",4,2,4
+"155",2010,"Quintil de ingreso","Q2","Hogares","Por trabajo autónomo",68569,"Hogares",4,2,5
+"156",2010,"Quintil de ingreso","Q2","Hogares","Por renta de la propiedad",18543,"Hogares",4,2,6
+"157",2010,"Quintil de ingreso","Q2","Hogares","Con subsidios estatales y becas",84374,"Hogares",4,2,7
+"158",2010,"Quintil de ingreso","Q2","Hogares","Con otras transferencias",106491,"Hogares",4,2,8
+"159",2010,"Quintil de ingreso","Q2","Ingreso","Ingreso total del hogar",98836.6356535549,"Millones de colones",4,2,9
+"160",2010,"Quintil de ingreso","Q2","Ingreso","Ingreso por trabajo",80901.2777891304,"Millones de colones",4,2,10
+"161",2010,"Quintil de ingreso","Q2","Ingreso","Ingreso por salario",65453.9883738393,"Millones de colones",4,2,11
+"162",2010,"Quintil de ingreso","Q2","Ingreso","Ingreso autónomo",15447.289415291,"Millones de colones",4,2,12
+"163",2010,"Quintil de ingreso","Q2","Ingreso","Ingreso renta de la propiedad",1556.58553722029,"Millones de colones",4,2,13
+"164",2010,"Quintil de ingreso","Q2","Ingreso","Subsidios estatales y becas",4171.15186324251,"Millones de colones",4,2,14
+"165",2010,"Quintil de ingreso","Q2","Ingreso","Otras transferencias",12207.6204639618,"Millones de colones",4,2,15
+"166",2010,"Quintil de ingreso","Q3","Hogares","Total de hogares",258529,"Hogares",4,3,1
+"167",2010,"Quintil de ingreso","Q3","Hogares","Total de hogares perceptores",258529,"Hogares",4,3,2
+"168",2010,"Quintil de ingreso","Q3","Hogares","Por trabajo",236737,"Hogares",4,3,3
+"169",2010,"Quintil de ingreso","Q3","Hogares","Por trabajo asalariado",203685,"Hogares",4,3,4
+"170",2010,"Quintil de ingreso","Q3","Hogares","Por trabajo autónomo",77837,"Hogares",4,3,5
+"171",2010,"Quintil de ingreso","Q3","Hogares","Por renta de la propiedad",39947,"Hogares",4,3,6
+"172",2010,"Quintil de ingreso","Q3","Hogares","Con subsidios estatales y becas",52044,"Hogares",4,3,7
+"173",2010,"Quintil de ingreso","Q3","Hogares","Con otras transferencias",96954,"Hogares",4,3,8
+"174",2010,"Quintil de ingreso","Q3","Ingreso","Ingreso total del hogar",154811.649844819,"Millones de colones",4,3,9
+"175",2010,"Quintil de ingreso","Q3","Ingreso","Ingreso por trabajo",132596.952275698,"Millones de colones",4,3,10
+"176",2010,"Quintil de ingreso","Q3","Ingreso","Ingreso por salario",109519.337375337,"Millones de colones",4,3,11
+"177",2010,"Quintil de ingreso","Q3","Ingreso","Ingreso autónomo",23077.614900361,"Millones de colones",4,3,12
+"178",2010,"Quintil de ingreso","Q3","Ingreso","Ingreso renta de la propiedad",4107.91752046511,"Millones de colones",4,3,13
+"179",2010,"Quintil de ingreso","Q3","Ingreso","Subsidios estatales y becas",2437.98453697331,"Millones de colones",4,3,14
+"180",2010,"Quintil de ingreso","Q3","Ingreso","Otras transferencias",15668.795511682,"Millones de colones",4,3,15
+"181",2010,"Quintil de ingreso","Q4","Hogares","Total de hogares",257442,"Hogares",4,4,1
+"182",2010,"Quintil de ingreso","Q4","Hogares","Total de hogares perceptores",257442,"Hogares",4,4,2
+"183",2010,"Quintil de ingreso","Q4","Hogares","Por trabajo",236198,"Hogares",4,4,3
+"184",2010,"Quintil de ingreso","Q4","Hogares","Por trabajo asalariado",208234,"Hogares",4,4,4
+"185",2010,"Quintil de ingreso","Q4","Hogares","Por trabajo autónomo",76163,"Hogares",4,4,5
+"186",2010,"Quintil de ingreso","Q4","Hogares","Por renta de la propiedad",58756,"Hogares",4,4,6
+"187",2010,"Quintil de ingreso","Q4","Hogares","Con subsidios estatales y becas",25064,"Hogares",4,4,7
+"188",2010,"Quintil de ingreso","Q4","Hogares","Con otras transferencias",92031,"Hogares",4,4,8
+"189",2010,"Quintil de ingreso","Q4","Ingreso","Ingreso total del hogar",231644.614044116,"Millones de colones",4,4,9
+"190",2010,"Quintil de ingreso","Q4","Ingreso","Ingreso por trabajo",199549.357909059,"Millones de colones",4,4,10
+"191",2010,"Quintil de ingreso","Q4","Ingreso","Ingreso por salario",160832.806792883,"Millones de colones",4,4,11
+"192",2010,"Quintil de ingreso","Q4","Ingreso","Ingreso autónomo",38716.551116176,"Millones de colones",4,4,12
+"193",2010,"Quintil de ingreso","Q4","Ingreso","Ingreso renta de la propiedad",8806.6038147659,"Millones de colones",4,4,13
+"194",2010,"Quintil de ingreso","Q4","Ingreso","Subsidios estatales y becas",1197.24325206934,"Millones de colones",4,4,14
+"195",2010,"Quintil de ingreso","Q4","Ingreso","Otras transferencias",22091.4090682217,"Millones de colones",4,4,15
+"196",2010,"Quintil de ingreso","Q5","Hogares","Total de hogares",258317,"Hogares",4,5,1
+"197",2010,"Quintil de ingreso","Q5","Hogares","Total de hogares perceptores",258317,"Hogares",4,5,2
+"198",2010,"Quintil de ingreso","Q5","Hogares","Por trabajo",231955,"Hogares",4,5,3
+"199",2010,"Quintil de ingreso","Q5","Hogares","Por trabajo asalariado",200599,"Hogares",4,5,4
+"200",2010,"Quintil de ingreso","Q5","Hogares","Por trabajo autónomo",85149,"Hogares",4,5,5
+"201",2010,"Quintil de ingreso","Q5","Hogares","Por renta de la propiedad",108916,"Hogares",4,5,6
+"202",2010,"Quintil de ingreso","Q5","Hogares","Con subsidios estatales y becas",7391,"Hogares",4,5,7
+"203",2010,"Quintil de ingreso","Q5","Hogares","Con otras transferencias",97698,"Hogares",4,5,8
+"204",2010,"Quintil de ingreso","Q5","Ingreso","Ingreso total del hogar",538710.50540042,"Millones de colones",4,5,9
+"205",2010,"Quintil de ingreso","Q5","Ingreso","Ingreso por trabajo",413180.036385723,"Millones de colones",4,5,10
+"206",2010,"Quintil de ingreso","Q5","Ingreso","Ingreso por salario",302131.157307703,"Millones de colones",4,5,11
+"207",2010,"Quintil de ingreso","Q5","Ingreso","Ingreso autónomo",111048.87907802,"Millones de colones",4,5,12
+"208",2010,"Quintil de ingreso","Q5","Ingreso","Ingreso renta de la propiedad",64292.6569792854,"Millones de colones",4,5,13
+"209",2010,"Quintil de ingreso","Q5","Ingreso","Subsidios estatales y becas",631.796002199219,"Millones de colones",4,5,14
+"210",2010,"Quintil de ingreso","Q5","Ingreso","Otras transferencias",60606.0160332127,"Millones de colones",4,5,15
